@@ -1921,9 +1921,18 @@ function filamentColor(f){
     if (re.test(name)) return {color, glow:!!glow, known:true};
   return {color:"transparent", glow:false, known:false};
 }
+/* Material da bobina: PETG só quando o cadastro diz PETG explicitamente
+   (campo de material ou o próprio nome da cor, ex.: "PETG branco").
+   A observação nunca decide — nota de bobina PLA pode citar o PETG
+   (foi o que jogou as Hyperspeed no grupo errado). Padrão da loja: PLA. */
+function filamentMaterial(f){
+  const explicit = [f.material, f.type, f.kind, f.color]
+    .filter(has).join(" ");
+  if (/\bpla\b/i.test(explicit)) return "PLA";
+  return /\bpetg\b/i.test(explicit) ? "PETG" : "PLA";
+}
 function filamentItem(f){
-  const material = /petg/i.test(String(f.color || "") + " " + String(f.note || ""))
-    ? "PETG" : "PLA";
+  const material = filamentMaterial(f);
   const swatch = filamentColor(f);
   const hasGrams = num(f.grams) !== null;
   const pct = hasGrams ? Math.max(0, Math.min(100, f.grams / 10)) : 0;
@@ -1998,8 +2007,7 @@ function viewEstoque(section){
     if (!fils.length) return header(section) +
       emptyState("Sem filamentos","As cores e o saldo de cada bobina aparecem aqui.");
     const total = fils.reduce((a,f) => a + (f.grams || 0), 0);
-    const materialOf = (f) => /petg/i.test(String(f.color || "") + " " + String(f.note || ""))
-      ? "PETG" : "PLA";
+    const materialOf = filamentMaterial;
     const groupOf = (f) => {
       if (f.status === "faltando") return "Cores faltantes";
       if (!num(f.grams)) return "Sem saldo registrado";
