@@ -759,6 +759,94 @@ button.chip::after{inset:-8px -4px}
 .data-warn{background:#362712;border:1px solid #6b3a14;color:var(--amber);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;font-weight:650}
 .search-empty{margin-top:10px}
 @media (max-width:899px){.strip3 .k{font-size:11px;letter-spacing:.04em}}
+
+/* ---------- filamentos, fotos, kits e detalhe escaneável ---------- */
+details.more{margin-top:8px;border-top:1px solid var(--line);padding-top:2px}
+details.more summary{justify-content:space-between;padding:0 2px;text-align:left}
+details.more summary::after{margin-left:auto}
+.detail-groups{display:grid;gap:14px;padding:10px 2px 4px;max-width:72ch}
+.detail-group{min-width:0}
+.detail-group-title{font-size:10.5px;font-weight:800;letter-spacing:.12em;
+  text-transform:uppercase;color:var(--accent-light);margin:0 0 5px}
+.detail-rows{margin:0;display:grid}
+.detail-row{display:grid;grid-template-columns:132px minmax(0,1fr);gap:14px;
+  padding:8px 0;border-top:1px solid rgba(90,55,61,.55);align-items:start}
+.detail-row:first-child{border-top:0}
+.detail-row dt{color:var(--faint);font-size:12.5px;font-weight:700;line-height:1.45}
+.detail-row dd{margin:0;color:var(--text);font-size:13.5px;line-height:1.55;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere;min-width:0}
+.detail-long{color:var(--muted);max-width:68ch}
+.detail-long p{margin:0 0 8px}
+.detail-long p:last-child{margin-bottom:0}
+.kv .detail-row{border-top-color:rgba(90,55,61,.55)}
+@media (max-width:520px){
+  .detail-row{grid-template-columns:minmax(0,1fr);gap:2px;padding:9px 0}
+  .detail-row dt{font-size:11px;text-transform:uppercase;letter-spacing:.06em}
+}
+.item-main{display:grid;grid-template-columns:82px minmax(0,1fr);gap:13px;align-items:start}
+.item-main .top{min-width:0}
+.product-media{display:grid;gap:6px;min-width:0}
+.product-thumb{width:82px;height:82px;border-radius:14px;overflow:hidden;
+  background:radial-gradient(circle at 35% 25%,#3a171b,var(--surface2) 68%);
+  border:1px solid var(--line-strong);display:flex;align-items:center;justify-content:center;
+  color:var(--accent-light);font-family:var(--serif);font-size:30px;position:relative}
+.product-thumb img{width:100%;height:100%;object-fit:cover;display:block}
+.product-thumb .thumb-seal{position:absolute;right:7px;bottom:7px;width:8px;height:8px;
+  border-radius:50%;background:var(--accent);box-shadow:0 0 0 3px rgba(242,0,0,.18)}
+.photo-btn{min-height:44px;border:1px solid var(--line-strong);border-radius:999px;
+  background:rgba(255,235,225,.04);color:var(--accent-light);font-size:12.5px;
+  font-weight:800;padding:8px 6px}
+.photo-btn:active{border-color:var(--accent)}
+.photo-remove{min-height:44px;border:0;background:none;color:var(--faint);
+  font-size:12.5px;font-weight:750;padding:8px 2px;text-align:left}
+@media (max-width:380px){
+  .item-main{grid-template-columns:70px minmax(0,1fr);gap:10px}
+  .product-thumb{width:70px;height:70px;border-radius:12px}
+}
+.filament-title{display:flex;align-items:center;gap:9px;min-width:0}
+.color-dot{flex:0 0 auto;width:17px;height:17px;border-radius:50%;
+  border:1px solid rgba(245,236,230,.55);box-shadow:inset 0 2px 3px rgba(255,255,255,.28),
+  inset 0 -3px 5px rgba(0,0,0,.28),0 1px 5px rgba(0,0,0,.35)}
+.color-dot.unknown{background:repeating-linear-gradient(45deg,#4a3438 0 4px,#2c1c1f 4px 8px)}
+.color-dot.glow{box-shadow:0 0 9px rgba(151,255,122,.75),inset 0 2px 3px rgba(255,255,255,.35)}
+.filament-meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+  margin-top:9px;padding-top:9px;border-top:1px solid rgba(90,55,61,.55)}
+.filament-meta>div{min-width:0}
+.filament-meta .mv{display:block;font-size:14px;font-weight:800;line-height:1.25;
+  font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+.filament-meta .mk{display:block;font-size:10.5px;font-weight:750;letter-spacing:.05em;
+  text-transform:uppercase;color:var(--faint);margin-top:2px;line-height:1.3}
+.filament-meta .low-value{color:var(--amber)}
+.filament-note{margin-top:6px}
+.filament-note summary{justify-content:flex-start;min-height:44px}
+.bar{height:8px;border-radius:999px;background:#12090a;border:1px solid var(--line)}
+.bar i{border-radius:999px;min-width:0}
+.kit-summary{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+.kit-summary span{border:1px solid var(--line);background:rgba(255,235,225,.035);
+  border-radius:999px;padding:6px 10px;font-size:12px;font-weight:750;color:var(--muted)}
+.kit-summary .missing{color:var(--amber);border-color:#6b3a14;background:#2b1d10}
+.kit-components{list-style:none;margin:12px 0 2px;padding:0;display:grid}
+.kit-component{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;
+  align-items:start;padding:9px 0;border-top:1px solid rgba(90,55,61,.55)}
+.kit-component:first-child{border-top:0}
+.kit-qty{font-weight:800;color:var(--accent-light);font-variant-numeric:tabular-nums;
+  background:rgba(143,0,0,.18);border:1px solid rgba(242,0,0,.22);border-radius:9px;
+  text-align:center;padding:5px 3px;line-height:1.2}
+.kit-piece{min-width:0}
+.kit-piece .name{display:block;font-weight:750;line-height:1.35;overflow-wrap:anywhere}
+.kit-piece .meta{display:block;color:var(--faint);font-size:12px;line-height:1.45;
+  margin-top:2px;overflow-wrap:anywhere}
+.kit-piece .missing{display:inline-block;color:var(--amber);font-weight:800}
+.kit-price{font-weight:800;font-variant-numeric:tabular-nums;text-align:right;
+  white-space:nowrap;line-height:1.35}
+.kit-price small{display:block;color:var(--faint);font-size:11px;font-weight:650}
+@media (max-width:420px){
+  .kit-component{grid-template-columns:38px minmax(0,1fr);gap:9px}
+  .kit-price{grid-column:2;text-align:left}
+  .filament-meta{gap:6px}
+  .filament-meta .mv{font-size:13px}
+}
+
 </style>
 </head>
 <body>
@@ -813,6 +901,7 @@ button.chip::after{inset:-8px -4px}
   <button id="toast-undo" type="button">Desfazer</button>
   <button id="toast-close" type="button" aria-label="Fechar aviso">✕</button></div>
 <input type="file" id="import-file" accept="application/json,.json" hidden>
+<input type="file" id="product-photo-file" accept="image/*" hidden>
 <dialog id="import-dialog">
   <h2>Importar dados do painel</h2>
   <div id="import-preview"></div>
@@ -958,17 +1047,53 @@ function statusChip(s){
 }
 
 /* ---------- peças de leitura ---------- */
-function item({title, sku, money, moneySub, sub, chips, details, search, go, goLabel, resolveIndex}){
+function detailGroupFor(label){
+  const k = normText(label);
+  if (/preco|custo|ferragem|potencial|valor|lucro|comissao|recebido|pagamento|saldo|combinado/.test(k))
+    return "Dinheiro";
+  if (/peca|quantidade|estoque|falta|componente|kit|disponivel/.test(k))
+    return "Peças e quantidades";
+  if (/prazo|data|entrega|visita|vencimento|quando/.test(k))
+    return "Prazo";
+  if (/detalhe|observacao|nota|descricao|historico/.test(k))
+    return "Observações";
+  return "Informações";
+}
+function detailValueHtml(value){
+  const text = String(value);
+  if (text.length <= 170) return esc(text);
+  const sentences = splitSentences(text);
+  return `<span class="detail-long">${(sentences.length ? sentences : [text])
+    .map(x => `<p>${esc(x)}</p>`).join("")}</span>`;
+}
+function detailGroupsHtml(details){
+  const rows = (details || []).filter(d => has(d[1]));
+  if (!rows.length) return "";
+  const groups = [];
+  for (const [label, value] of rows){
+    const group = detailGroupFor(label);
+    let found = groups.find(g => g.label === group);
+    if (!found){ found = {label:group, rows:[]}; groups.push(found); }
+    found.rows.push([label, value]);
+  }
+  return `<div class="detail-groups">` + groups.map(g => `
+    <section class="detail-group" aria-label="${esc(g.label)}">
+      <h4 class="detail-group-title">${esc(g.label)}</h4>
+      <dl class="detail-rows">${g.rows.map(([label,value]) => `
+        <div class="detail-row"><dt>${esc(label)}</dt><dd>${detailValueHtml(value)}</dd></div>`).join("")}
+      </dl>
+    </section>`).join("") + `</div>`;
+}
+function item({title, sku, money, moneySub, sub, chips, details, search, go, goLabel, resolveIndex, media, extra, detailExtra}){
   /* linha de apoio longa: mostra a primeira frase e recolhe o resto */
   if (has(sub) && String(sub).length > 170){
     const sentences = splitSentences(sub);
     details = [...(details || []), ["Detalhe completo", sub]];
     sub = sentences[0] || String(sub).slice(0, 170).trimEnd() + "…";
   }
-  const det = details && details.length ? `
+  const det = (details && details.some(d => has(d[1]))) || detailExtra ? `
     <details class="more"><summary>mostrar mais detalhes</summary>
-      <dl class="kv">${details.filter(d => has(d[1]))
-        .map(d => `<dt>${esc(d[0])}</dt><dd>${esc(d[1])}</dd>`).join("")}</dl>
+      ${detailGroupsHtml(details)}${detailExtra || ""}
     </details>` : "";
   const tappable = has(go) || resolveIndex !== undefined;
   const attrs = tappable
@@ -978,13 +1103,15 @@ function item({title, sku, money, moneySub, sub, chips, details, search, go, goL
     : ` class="item"`;
   const hint = tappable
     ? `<div class="go-hint">${esc(goLabel || "ver detalhe")} <span aria-hidden="true">›</span></div>` : "";
-  return `<div${attrs} data-search="${esc(normText(search || title || ""))}">
-    <div class="top">
+  const heading = `<div class="top">
       <div><span class="t">${esc(title)}</span>${chips||""}
         ${sku ? `<div class="sku">${esc(sku)}</div>` : ""}</div>
       ${has(money) ? `<div class="money">${esc(money)}${moneySub?`<small>${esc(moneySub)}</small>`:""}</div>` : ""}
     </div>
-    ${has(sub) ? `<div class="s">${esc(sub)}</div>` : ""}${det}${hint}
+    ${has(sub) ? `<div class="s">${esc(sub)}</div>` : ""}`;
+  const main = media ? `<div class="item-main">${media}<div>${heading}</div></div>` : heading;
+  return `<div${attrs} data-search="${esc(normText(search || title || ""))}">
+    ${main}${extra || ""}${det}${hint}
   </div>`;
 }
 const list = (items) => items.length ? `<div class="list" style="--visible:${items.length}">${items.join("")}</div>` : "";
@@ -1104,6 +1231,8 @@ const HELP = {
   "chip:feita":["Feita","Missão concluída."],
 };
 const STATUS_HELP = {
+  "material:pla":"PLA é o filamento padrão da loja: fácil de imprimir e bom para as figures de prateleira.",
+  "material:petg":"PETG aguenta mais calor que o PLA. Não mistura bem com PLA na mesma peça, porque os dois não colam direito um no outro.",
   aguardando:"Pedido esperando alguma coisa acontecer — cliente responder, peça ficar pronta ou você decidir.",
   com_cliente:"A peça ou o trabalho está com o cliente, e o próximo passo é dele ou do acerto.",
   standby:"Em espera de propósito, sem prazo correndo agora.",
@@ -1189,9 +1318,10 @@ function openDetail(title, bodyHtml, actions){
 }
 function explain(key){
   let entry = HELP[key];
-  if (!entry && key.startsWith("status:")){
+  if (!entry && (key.startsWith("status:") || key.startsWith("material:"))){
     const s = key.slice(7);
-    entry = [statusLabel(s) || "Status", STATUS_HELP[s] ||
+    entry = [key.startsWith("material:") ? s.toUpperCase() : statusLabel(s) || "Status",
+      STATUS_HELP[key] || STATUS_HELP[s] ||
       "Situação atual deste registro no andamento da loja."];
   }
   if (!entry) entry = ["O que é isso", "Toque nos cartões e números para ver o detalhe de cada um."];
@@ -1223,6 +1353,14 @@ function bindInteractive(root){
       if (e.key === "Enter" || e.key === " "){ e.preventDefault(); open(); }
     });
   });
+  root.querySelectorAll("[data-photo]").forEach(el =>
+    el.addEventListener("click", (e) => {
+      e.stopPropagation(); chooseProductPhoto(el.dataset.photo);
+    }));
+  root.querySelectorAll("[data-photo-remove]").forEach(el =>
+    el.addEventListener("click", (e) => {
+      e.stopPropagation(); removeProductPhoto(el.dataset.photoRemove);
+    }));
   root.querySelectorAll("[data-stat]").forEach(el =>
     el.addEventListener("click", () => {
       const k = el.dataset.stat;
@@ -1401,8 +1539,7 @@ let RESOLVE_ITEMS = [];
 function openResolve(i){
   const x = RESOLVE_ITEMS[i];
   if (!x) return;
-  const kv = (rows) => `<dl class="kv">${rows.filter(r => has(r[1]))
-    .map(r => `<dt>${esc(r[0])}</dt><dd>${esc(r[1])}</dd>`).join("")}</dl>`;
+  const kv = (rows) => detailGroupsHtml(rows);
   if (x.kind === "receber" || x.kind === "pagar"){
     const o = x.order, receber = x.kind === "receber";
     openDetail(o.title,
@@ -1633,6 +1770,25 @@ function viewPedidos(section){
 }
 
 /* ================= CATÁLOGO ================= */
+/* Foto da peça: só foto real anexada pelo Jean (photoDataUrl/photoUrl).
+   A referência antiga do modelo (legacyDetail.photoRef) nunca é exibida
+   como se fosse a peça dele. */
+function productPhotoSrc(p){
+  const src = has(p.photoDataUrl) ? String(p.photoDataUrl)
+    : has(p.photoUrl) ? String(p.photoUrl) : "";
+  return /^(data:image\/(jpeg|png|webp);base64,|https:\/\/)/i.test(src) ? src : "";
+}
+function productMedia(p){
+  const src = productPhotoSrc(p);
+  const initial = esc(String(p.name || "C").trim().charAt(0).toUpperCase() || "C");
+  const thumb = src
+    ? `<div class="product-thumb"><img src="${esc(src)}" alt="Foto de ${esc(p.name)}" loading="lazy"></div>`
+    : `<div class="product-thumb" aria-hidden="true">${initial}<span class="thumb-seal"></span></div>`;
+  return `<div class="product-media">${thumb}
+    <button type="button" class="photo-btn" data-photo="${esc(p._row_id || "")}"
+      aria-label="${src ? "Trocar" : "Adicionar"} foto de ${esc(p.name)}">${src ? "Trocar foto" : "Adicionar foto"}</button>
+  </div>`;
+}
 function productItem(p, priceMode){
   const direct = brlC(p.directPriceCents), consig = brlC(p.priceCents);
   const money = priceMode ? (direct || consig) : (consig || direct);
@@ -1644,8 +1800,11 @@ function productItem(p, priceMode){
   if (num(p.printHours)) bits.push(fmtHours(p.printHours) + " de impressão");
   if (num(p.assemblyMinutes)) bits.push(p.assemblyMinutes + " min de montagem");
   if (p.keychainLine) bits.push("linha " + humanize(p.keychainLine));
+  const hasPhoto = !!productPhotoSrc(p);
   return item({
-    title:p.name, sku:p.sku, money, moneySub,
+    title:p.name, sku:p.sku, money, moneySub, media:productMedia(p),
+    detailExtra: hasPhoto ? `<button type="button" class="photo-remove"
+      data-photo-remove="${esc(p._row_id || "")}">Remover foto</button>` : "",
     chips: p.active === false ? chip("fora de venda") : "",
     sub:bits.join(" · "), search:`${p.name} ${p.sku||""} ${p.category||""}`,
     details:[
@@ -1664,14 +1823,51 @@ function viewCatalogo(section){
     if (!kits.length) return header(section) +
       emptyState("Nenhum kit","Kits montados para loja ou cliente aparecem aqui.");
     return header(section, "Conjuntos prontos ou planejados, com o que falta para fechar.") +
+      searchBox("Buscar kit…") +
       list(kits.map(k => {
-        const comps = (k.components || []).map(c =>
-          `${c.qty||1}× ${c.label||"peça"}${c.missingQty ? ` (faltam ${c.missingQty})` : ""}`).join(" · ");
-        return item({ title:k.name, chips:statusChip(k.status),
-          money: has(k.priceLabel) ? k.priceLabel : brlC(k.priceCents),
+        const components = k.components || [];
+        const totalPieces = components.reduce((a,c) => a + (c.qty || 1), 0);
+        const missingPieces = components.reduce((a,c) => a + (c.missingQty || 0), 0);
+        const missingLabels = (k.missingLabels || []).filter(has);
+        const complete = !missingPieces && !missingLabels.length;
+        const money = brlC(num(k.priceCents) ? k.priceCents : k.shelfPotentialCents);
+        const moneySub = num(k.priceCents) ? "preço do kit"
+          : num(k.shelfPotentialCents) ? "potencial em prateleira" : "";
+        const summary = `<div class="kit-summary">
+          <span>${plural(totalPieces,"peça no kit","peças no kit")}</span>
+          ${complete ? `<span>kit completo</span>`
+            : `<span class="missing">faltam ${missingPieces || missingLabels.length} para fechar</span>`}
+          ${num(k.knownCostCents) ? `<span>custo conhecido ${brlC(k.knownCostCents)}</span>` : ""}
+        </div>`;
+        const componentRows = components.length ? `<ul class="kit-components">` +
+          components.map(c => {
+            const meta = [
+              c.sku || "",
+              num(c.availableQty) ? `${c.availableQty} em estoque` : "",
+              c.missingQty ? `<span class="missing">faltam ${c.missingQty}</span>` : "",
+              has(c.note) ? esc(c.note) : ""
+            ].filter(has).join(" · ");
+            return `<li class="kit-component">
+              <span class="kit-qty">${c.qty || 1}×</span>
+              <span class="kit-piece"><span class="name">${esc(c.label || "Peça do kit")}</span>
+                ${meta ? `<span class="meta">${meta}</span>` : ""}</span>
+              ${num(c.unitPriceCents) ? `<span class="kit-price">${brlC(c.unitPriceCents)}<small>cada</small></span>` : ""}
+            </li>`;
+          }).join("") + `</ul>` : "";
+        return item({ title:k.name,
+          chips:statusChip(k.status) + (complete ? chip("completo","ok") : chip("falta fechar","hot")),
+          money, moneySub,
           sub:joinBits([k.destination, k.dueLabel]),
-          details:[["Peças do kit", comps], ["Custo conhecido", brlC(k.knownCostCents)],
-            ["Potencial em prateleira", brlC(k.shelfPotentialCents)], ["Nota", k.note]] });
+          search:`${k.name} ${k.destination || ""} ${components.map(c => c.label || "").join(" ")}`,
+          extra:summary + componentRows,
+          details:[
+            ["Preço do kit", brlC(k.priceCents)],
+            ["Potencial em prateleira", brlC(k.shelfPotentialCents)],
+            ["Custo conhecido", brlC(k.knownCostCents)],
+            ["Combinado de preço", k.priceLabel],
+            ["Peças que faltam", missingLabels.join("; ")],
+            ["Nota", k.note]
+          ] });
       }));
   }
   const priceMode = tab === "Preços";
@@ -1696,6 +1892,81 @@ function viewCatalogo(section){
 }
 
 /* ================= ESTOQUE ================= */
+const FILAMENT_COLORS = [
+  [/fosforescente/, "#8dff6a", true],
+  [/azul claro|ciano/, "#7fd4e8"],
+  [/azul marinho/, "#1d3557"],
+  [/verde claro/, "#8fce6e"],
+  [/verde escuro/, "#1e5631"],
+  [/rosa sakura/, "#f4b8c9"],
+  [/rosa choque/, "#ff2e88"],
+  [/preto/, "#171717"],
+  [/branco/, "#f7f2ea"],
+  [/amarelo/, "#f2c230"],
+  [/vermelho/, "#c1272d"],
+  [/laranja/, "#e87722"],
+  [/dourado/, "#c9a227"],
+  [/cinza/, "#8a8d91"],
+  [/marrom/, "#6f4a2f"],
+  [/roxo/, "#7b4fa6"],
+  [/rosa/, "#e58bb1"],
+  [/azul/, "#2f6fb2"],
+  [/verde/, "#3d9970"],
+  [/nude|bege|creme/, "#d9b48f"],
+  [/prata/, "#c0c4cc"],
+];
+function filamentColor(f){
+  const name = normText(f.color || "");
+  for (const [re, color, glow] of FILAMENT_COLORS)
+    if (re.test(name)) return {color, glow:!!glow, known:true};
+  return {color:"transparent", glow:false, known:false};
+}
+function filamentItem(f){
+  const material = /petg/i.test(String(f.color || "") + " " + String(f.note || ""))
+    ? "PETG" : "PLA";
+  const swatch = filamentColor(f);
+  const hasGrams = num(f.grams) !== null;
+  const pct = hasGrams ? Math.max(0, Math.min(100, f.grams / 10)) : 0;
+  const low = f.status === "acabando" || (hasGrams && f.grams < 200);
+  const full = hasGrams && f.grams >= 950;
+  const chips = statusChip(f.status) +
+    chip(material, "", "material:" + material.toLowerCase()) +
+    (full ? chip("bobina cheia", "ok") : "");
+  const meta = hasGrams ? `<div class="filament-meta">
+      <div><span class="mv ${low ? "low-value" : ""}">${fmtGrams(f.grams)}</span>
+        <span class="mk">restantes</span></div>
+      <div><span class="mv">${Math.round(pct)}%</span>
+        <span class="mk">de 1 kg</span></div>
+      <div><span class="mv">${num(f.centsPerKg) ? brlC(Math.round(f.centsPerKg)) : "—"}</span>
+        <span class="mk">custo por kg</span></div>
+    </div>` : `<div class="filament-meta">
+      <div><span class="mv">—</span><span class="mk">saldo não registrado</span></div>
+      <div><span class="mv">${material}</span><span class="mk">material</span></div>
+      <div><span class="mv">${num(f.centsPerKg) ? brlC(Math.round(f.centsPerKg)) : "—"}</span>
+        <span class="mk">custo por kg</span></div>
+    </div>`;
+  const note = has(f.note) ? `<details class="more filament-note">
+      <summary>ver observação da bobina</summary>
+      ${detailGroupsHtml([["Observação", f.note]])}
+    </details>` : "";
+  return `<div class="item" data-search="${esc(normText(
+      `${f.color || ""} ${material} ${statusLabel(f.status)} ${f.note || ""}`))}">
+    <div class="top">
+      <div>
+        <span class="filament-title">
+          <span class="color-dot ${swatch.known ? "" : "unknown"} ${swatch.glow ? "glow" : ""}"
+            style="background:${swatch.color}" aria-hidden="true"></span>
+          <span class="t">${esc(f.color)}</span>
+        </span>${chips}
+      </div>
+      <div class="money">${hasGrams ? fmtGrams(f.grams) : "sem saldo"}</div>
+    </div>
+    ${hasGrams ? `<div class="bar ${low ? "low" : ""}" role="img"
+      aria-label="${esc(fmtGrams(f.grams))} restantes, ${Math.round(pct)}% de 1 kg">
+      <i style="width:${pct}%;background:${swatch.known ? swatch.color : "var(--accent-light)"}"></i></div>` : ""}
+    ${meta}${note}
+  </div>`;
+}
 function viewEstoque(section){
   const tab = section.subtabs[current.subtab];
   if (tab === "Peças"){
@@ -1723,22 +1994,35 @@ function viewEstoque(section){
     return header(section, `${total} peças prontas no total, ${imperf} imperfeitas (só venda direta).`) + body;
   }
   if (tab === "Filamentos"){
-    const fils = [...DATA.filaments].sort((a,b) => (a.grams||0) - (b.grams||0));
+    const fils = [...DATA.filaments];
     if (!fils.length) return header(section) +
       emptyState("Sem filamentos","As cores e o saldo de cada bobina aparecem aqui.");
-    const total = fils.reduce((a,f) => a + (f.grams||0), 0);
-    return header(section, `${fmtGrams(total)} no total. Quem está acabando vem primeiro.`) +
-      list(fils.map(f => {
-        const pct = Math.max(0, Math.min(100, (f.grams||0)/10));
-        const low = f.status === "acabando" || (f.grams||0) < 200;
-        return `<div class="item" data-search="${esc(String(f.color).toLowerCase())}">
-          <div class="top"><div><span class="t">${esc(f.color)}</span>${statusChip(f.status)}</div>
-          <div class="money">${fmtGrams(f.grams)}
-            ${num(f.centsPerKg)?`<small>${brlC(f.centsPerKg)}/kg</small>`:""}</div></div>
-          ${has(f.note)?`<div class="s">${esc(String(f.note).length>170?String(f.note).slice(0,170).trimEnd()+"…":f.note)}</div>`:""}
-          <div class="bar ${low?"low":""}" role="img" aria-label="${esc(fmtGrams(f.grams))} de 1 kg"><i style="width:${pct}%"></i></div><div class="s">${Math.round(pct)}% de 1 kg</div>
-        </div>`;
-      }));
+    const total = fils.reduce((a,f) => a + (f.grams || 0), 0);
+    const materialOf = (f) => /petg/i.test(String(f.color || "") + " " + String(f.note || ""))
+      ? "PETG" : "PLA";
+    const groupOf = (f) => {
+      if (f.status === "faltando") return "Cores faltantes";
+      if (!num(f.grams)) return "Sem saldo registrado";
+      if (f.status === "acabando" || f.grams < 200) return "Acabando";
+      return materialOf(f) === "PETG" ? "PETG em estoque" : "PLA em estoque";
+    };
+    const groupOrder = ["Acabando","PLA em estoque","PETG em estoque",
+      "Cores faltantes","Sem saldo registrado"];
+    const groups = new Map(groupOrder.map(name => [name, []]));
+    for (const f of fils) groups.get(groupOf(f)).push(f);
+    let body = searchBox("Buscar cor ou material…");
+    for (const name of groupOrder){
+      const rows = groups.get(name)
+        .sort((a,b) => (a.grams ?? Infinity) - (b.grams ?? Infinity) ||
+          String(a.color).localeCompare(String(b.color)));
+      if (!rows.length) continue;
+      const grams = rows.reduce((a,f) => a + (f.grams || 0), 0);
+      body += groupTitle(`${name} · ${plural(rows.length,"bobina","bobinas")}` +
+        (grams ? ` · ${fmtGrams(grams)}` : ""));
+      body += list(rows.map(filamentItem));
+    }
+    return header(section,
+      `${fmtGrams(total)} no total. Acabando primeiro; depois PLA, PETG e cores faltantes.`) + body;
   }
   if (tab === "Materiais"){
     const mats = [...DATA.materials].sort((a,b) =>
@@ -2414,6 +2698,107 @@ $("#toast-undo").addEventListener("click", async () => {
       "Não consegui desfazer agora. Confira a conexão e tente de novo.", true);
   }
   $("#toast-undo").disabled = false;
+});
+
+
+/* ---- foto real do produto, sem schema novo ----
+   A foto reduzida mora no próprio registro do catálogo (jsonb data),
+   protegida pelo mesmo login/RLS. Limite pensado para o celular e para
+   a leitura da página: no máximo 900 px no lado maior e cerca de
+   450 KB depois da redução. */
+let photoTargetRowId = null;
+function productByRowId(rowId){
+  return (DATA && DATA.catalog_products || []).find(x => x._row_id === rowId) || null;
+}
+function chooseProductPhoto(rowId){
+  if (dataPartialError){
+    showToast("Parte dos dados não carregou. Recarregue a página antes de anexar foto.", false);
+    return;
+  }
+  const product = productByRowId(rowId);
+  if (!product){ showToast("Não achei esse produto. Recarregue a página e tente de novo.", false); return; }
+  photoTargetRowId = rowId;
+  const input = $("#product-photo-file");
+  input.value = "";
+  input.click();
+}
+async function removeProductPhoto(rowId){
+  if (dataPartialError){
+    showToast("Parte dos dados não carregou. Recarregue a página antes de remover foto.", false);
+    return;
+  }
+  const product = productByRowId(rowId);
+  if (!product) return;
+  if (!confirm(`Remover a foto de ${product.name}?`)) return;
+  const after = { ...product, photoDataUrl:null, photoUrl:null, photoUpdatedOn:todayISO() };
+  try {
+    await commitQuick(`foto removida de ${product.name}`,
+      [{type:"update", table:"catalog_products", rowId, before:product, after}],
+      `Foto removida de ${product.name}.`);
+  } catch(err){
+    showToast("Não consegui remover a foto. Confira a conexão e tente de novo.", false);
+  }
+}
+async function shrinkProductPhoto(file){
+  if (!file || !String(file.type || "").startsWith("image/"))
+    throw new Error("arquivo não é imagem");
+  if (file.size > 15 * 1024 * 1024)
+    throw new Error("imagem grande demais");
+  let bitmap = null, objectUrl = null;
+  try {
+    if (window.createImageBitmap){
+      try { bitmap = await createImageBitmap(file, {imageOrientation:"from-image"}); }
+      catch(e){ bitmap = await createImageBitmap(file); }
+    } else {
+      objectUrl = URL.createObjectURL(file);
+      bitmap = await new Promise((resolve, reject) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = reject;
+        img.src = objectUrl;
+      });
+    }
+    const sourceW = bitmap.width, sourceH = bitmap.height;
+    const scale = Math.min(1, 900 / Math.max(sourceW, sourceH));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.max(1, Math.round(sourceW * scale));
+    canvas.height = Math.max(1, Math.round(sourceH * scale));
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#150a0c";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    let quality = 0.84, dataUrl = canvas.toDataURL("image/jpeg", quality);
+    while (dataUrl.length > 620000 && quality > 0.52){
+      quality -= 0.08;
+      dataUrl = canvas.toDataURL("image/jpeg", quality);
+    }
+    if (dataUrl.length > 700000) throw new Error("foto continua grande demais");
+    return dataUrl;
+  } finally {
+    if (bitmap && bitmap.close) bitmap.close();
+    if (objectUrl) URL.revokeObjectURL(objectUrl);
+  }
+}
+$("#product-photo-file").addEventListener("change", async (e) => {
+  const file = e.target.files && e.target.files[0];
+  const rowId = photoTargetRowId;
+  photoTargetRowId = null;
+  e.target.value = "";
+  if (!file || !rowId) return;
+  const product = productByRowId(rowId);
+  if (!product){ showToast("Não achei esse produto. Recarregue a página e tente de novo.", false); return; }
+  showToast(`Preparando a foto de ${product.name}…`, false);
+  try {
+    const photoDataUrl = await shrinkProductPhoto(file);
+    const after = { ...product, photoDataUrl, photoUpdatedOn:todayISO() };
+    await commitQuick(`foto de ${product.name}`,
+      [{type:"update", table:"catalog_products", rowId, before:product, after}],
+      `Foto salva em ${product.name}.`);
+  } catch(err){
+    showToast(err && err.message === "imagem grande demais"
+      ? "Essa foto é grande demais. Escolha outra ou tire uma nova."
+      : "Não consegui salvar essa foto. Confira a conexão e tente de novo.", false);
+  }
 });
 
 /* ---- ajustes de totais (derivados do registro, nunca soltos) ---- */
