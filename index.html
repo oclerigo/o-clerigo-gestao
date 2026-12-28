@@ -540,6 +540,87 @@ details.more summary{box-sizing:border-box}
   .verbs .ic{width:36px;height:36px}
   .strip3 .v{font-size:15px}
 }
+
+/* ---------- leitura escaneável: missão e notas sem paredão ---------- */
+.mission .goal{color:var(--text);font-size:14.5px;line-height:1.55;margin-top:6px;max-width:62ch}
+.mission-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.mission-stat{background:var(--surface2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;min-width:0}
+.mission-stat .v{font-size:16px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.25;overflow-wrap:anywhere}
+.mission-stat .k{font-size:11px;color:var(--faint);font-weight:700;text-transform:uppercase;letter-spacing:.05em;margin-top:2px}
+details.full-text{margin-top:10px}
+details.full-text summary{cursor:pointer;color:var(--accent-light);font-size:13px;font-weight:800;
+  min-height:44px;display:flex;align-items:center;list-style:none}
+details.full-text summary::-webkit-details-marker{display:none}
+details.full-text summary::after{content:"▾";margin-left:6px;font-size:11px}
+details.full-text[open] summary::after{content:"▴"}
+.readable{color:var(--muted);font-size:13.5px;line-height:1.65;max-width:68ch;margin:2px 0 8px}
+.readable p{margin:0 0 10px}
+.note-items{list-style:none;margin:4px 0 12px;padding:0;display:grid;gap:0}
+.note-items li{display:grid;grid-template-columns:118px minmax(0,1fr);gap:12px;
+  padding:9px 0;border-top:1px solid var(--line);align-items:start}
+.note-items li:first-child{border-top:0}
+.note-items .lab{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;
+  color:var(--accent-light);padding-top:3px;overflow-wrap:anywhere}
+.note-items .tx{color:var(--muted);font-size:13.5px;line-height:1.6;min-width:0;overflow-wrap:anywhere}
+.kv dd{line-height:1.55}
+.mission-row .s{line-height:1.55}
+@media (max-width:520px){
+  .note-items li{grid-template-columns:minmax(0,1fr);gap:2px;padding:10px 0}
+  .note-items .lab{padding-top:0}
+  .mission-stat .v{font-size:15px}
+}
+@media (min-width:900px){.mission-stats{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+/* ---------- auditoria geral: nada vaza do card, em nenhuma tela ----------
+   Causa tratada na estrutura, não tela a tela: toda grade usa
+   minmax(0,1fr), todo filho de flex/grade pode encolher (min-width:0)
+   e todo texto quebra dentro do card — título, selo, valor, nota. */
+html,body{overflow-x:hidden}
+main,header,.home-grid,.home-main,.home-side,.home-stores,.home-note{min-width:0;max-width:100%}
+.list{grid-template-columns:minmax(0,1fr)}
+.list>*,.menu-list>*,.caixinhas>*,.strip>*,.strip3>*,.verbs>*,
+.quick-grid>*,.qrow>*,.color-row>*,.mission-stats>*{min-width:0}
+.caixinhas,.strip,.strip3{grid-template-columns:repeat(2,minmax(0,1fr))}
+.strip,.strip3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.verbs{grid-template-columns:repeat(5,minmax(0,1fr))}
+.quick-grid,.qrow{grid-template-columns:repeat(2,minmax(0,1fr))}
+.color-row{grid-template-columns:minmax(0,1fr) 92px 44px}
+.item{overflow:hidden}
+.item .top{align-items:flex-start}
+.item .top>div:first-child{flex:1 1 auto;min-width:0}
+.item .t,.item .s,.item .sku{overflow-wrap:anywhere}
+.item .money{flex:0 1 auto;min-width:0;max-width:46%;white-space:normal;
+  overflow-wrap:anywhere;line-height:1.3}
+.item .money small{overflow-wrap:anywhere}
+.chip{max-width:100%;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+details.more,details.full-text,.kv,.note-details{max-width:100%;min-width:0}
+.kv{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+.kv dt,.kv dd{min-width:0;overflow-wrap:anywhere}
+.hero>div{min-width:0}
+.hero .v,.hero .sub,.hero .bridge{overflow-wrap:anywhere}
+.strip .v,.strip3 .v,.caixinha .v{white-space:normal;overflow-wrap:anywhere}
+.mission-row>div{min-width:0;flex:1 1 auto}
+.mission-row .t,.mission-row .s{overflow-wrap:anywhere}
+.menu-item>span{min-width:0}
+.menu-item .t,.menu-item small{overflow-wrap:anywhere}
+.menu-item .arrow{flex:0 0 auto}
+h3.group{overflow-wrap:anywhere}
+h3.group::before,h3.group::after{min-width:16px}
+.lede,.empty,.qhint,.qerr{overflow-wrap:anywhere}
+.pick-list button>*{min-width:0;overflow-wrap:anywhere}
+.pick-list button .p{white-space:normal;text-align:right;flex:0 1 auto}
+.picked>span{min-width:0;overflow-wrap:anywhere}
+.picked button{flex:0 0 auto}
+.seg button{min-width:0;overflow-wrap:anywhere}
+.sheet,.dialog-btns .btn{min-width:0}
+#import-dialog{max-width:min(560px,94vw)}
+#import-dialog td,#import-dialog th{overflow-wrap:anywhere}
+#toast .tx{min-width:0;overflow-wrap:anywhere}
+.search,.qfield input,.qfield select,.qfield textarea{max-width:100%}
+@media (max-width:899px){
+  .color-row{grid-template-columns:minmax(0,1fr) 84px 44px}
+  .item .money{max-width:42%}
+}
 </style>
 </head>
 <body>
@@ -710,6 +791,12 @@ function statusChip(s){
 
 /* ---------- peças de leitura ---------- */
 function item({title, sku, money, moneySub, sub, chips, details, search}){
+  /* linha de apoio longa: mostra a primeira frase e recolhe o resto */
+  if (has(sub) && String(sub).length > 170){
+    const sentences = splitSentences(sub);
+    details = [...(details || []), ["Detalhe completo", sub]];
+    sub = sentences[0] || String(sub).slice(0, 170);
+  }
   const det = details && details.length ? `
     <details class="more"><summary>mostrar mais detalhes</summary>
       <dl class="kv">${details.filter(d => has(d[1]))
@@ -729,11 +816,88 @@ function emptyState(title, hint){
   return `<div class="empty"><strong>${esc(title)}</strong>${esc(hint)}</div>`;
 }
 function groupTitle(t){ return `<h3 class="group">${esc(t)}</h3>`; }
+/* Texto longo importado vira leitura escaneável: frases separadas,
+   agrupadas por assunto com rótulo. Nenhum fato é alterado ou perdido —
+   todas as frases do original aparecem, só que uma por item. */
+function splitSentences(text){
+  const clean = String(text).replace(/\s+/g, " ").trim();
+  if (!clean) return [];
+  const parts = clean.split(/(?<=[.;])\s+(?=[A-ZÀ-Ú0-9≈(])/);
+  return parts.map(x => x.trim()).filter(Boolean);
+}
+const NOTE_LABELS = [
+  [/^atualizado|auditoria/i, "Atualização"],
+  [/marhalo|mahalo/i, "Marhalo"],
+  [/gustavo/i, "Gustavo"],
+  [/decisão|decidiu|só action|não produzir/i, "Decisões"],
+  [/estoque/i, "Estoque"],
+  [/filamento|bobina|pla|petg/i, "Filamento"],
+  [/vendido|recebido|a receber|a pagar|pix/i, "Dinheiro"],
+  [/matheus/i, "Matheus"],
+  [/preço|preços/i, "Preços"],
+];
+function noteLabelFor(sentence){
+  for (const [re, label] of NOTE_LABELS) if (re.test(sentence)) return label;
+  return "Registro";
+}
+function structuredNote(note){
+  const sentences = splitSentences(note);
+  if (sentences.length <= 2)
+    return `<div class="readable">${sentences.map(x => `<p>${esc(x)}</p>`).join("")}</div>`;
+  const groups = [];
+  for (const sentence of sentences){
+    const label = noteLabelFor(sentence);
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) last.items.push(sentence);
+    else groups.push({label, items:[sentence]});
+  }
+  return `<ul class="note-items">` + groups.map(g =>
+    `<li><span class="lab">${esc(g.label)}</span>` +
+    `<span class="tx">${g.items.map(esc).join(" ")}</span></li>`).join("") + `</ul>`;
+}
 function noteBlock(note){
   if (!has(note)) return "";
   return `<details class="note-details"><summary><span>Nota do resumo</span>` +
     `<span class="hint">ver nota completa</span></summary>` +
-    `<p class="note-text">${esc(note)}</p></details>`;
+    structuredNote(note) + `</details>`;
+}
+/* Missão principal: objetivo numa frase + números da conta como itens
+   visuais. Os números são extraídos do próprio texto; o texto completo
+   original fica recolhido atrás de "ver a conta completa". */
+function missionCard(m){
+  const detail = has(m.detail) ? String(m.detail) : "";
+  const title = String(m.title || "").replace(/^miss[aã]o principal\s*:\s*/i, "");
+  const sentences = splitSentences(detail);
+  const goal = sentences[0] || "";
+  const grab = (re) => { const mm = detail.match(re); return mm ? mm[0] : ""; };
+  const stats = [
+    [grab(/≈?R\$\s?[\d.]+(?:,\d{2})?\/mês/), "salário a substituir"],
+    [grab(/figure de \d+ cm a R\$\s?[\d.,]+/i), "peça de referência"],
+    [grab(/≈R\$\s?[\d–-]+ de lucro/i), "lucro por peça"],
+    [grab(/≈?[\d–-]+ figures\/mês/i), "ritmo necessário"],
+    [grab(/[\d–-]+ lojas vendendo [\d–-]+\/mês/i), "prateleiras vendendo"],
+    [grab(/começar com \d+/i), "primeiras lojas"],
+  ].filter(([v]) => has(v));
+  const statsHtml = stats.length ? `<div class="mission-stats">` + stats.map(([v,k]) =>
+    `<div class="mission-stat"><div class="v">${esc(v)}</div><div class="k">${esc(k)}</div></div>`
+  ).join("") + `</div>` : "";
+  const full = detail ? `<details class="full-text"><summary>ver a conta completa</summary>` +
+    `<div class="readable">${sentences.map(x => `<p>${esc(x)}</p>`).join("")}</div></details>` : "";
+  return `<div class="mission"><div class="k">Missão principal</div>` +
+    `<div class="t">${esc(title)}</div>` +
+    (goal ? `<p class="goal">${esc(goal)}</p>` : "") + statsHtml + full + `</div>`;
+}
+/* Detalhe longo de missão na lista do Plano: essencial exposto,
+   resto recolhido — mesmo tratamento do Início. */
+function missionDetail(detail){
+  if (!has(detail)) return "";
+  const text = String(detail);
+  if (text.length <= 170) return `<div class="s">${esc(text)}</div>`;
+  const sentences = splitSentences(text);
+  const first = sentences[0] || text.slice(0, 170);
+  return `<div class="s">${esc(first)}</div>` +
+    `<details class="full-text"><summary>ver detalhe completo</summary>` +
+    `<div class="readable">${sentences.map(x => `<p>${esc(x)}</p>`).join("")}</div></details>`;
 }
 
 function searchBox(placeholder){
@@ -929,9 +1093,7 @@ function viewInicio(){
   </div>
   ${caixinhas}
   </div><div class="home-side">
-  ${mainMission ? `<div class="mission"><div class="k">Missão principal</div>
-    <div class="t">${esc(mainMission.title)}</div>
-    ${has(mainMission.detail)?`<div class="s">${esc(mainMission.detail)}</div>`:""}</div>` : ""}
+  ${mainMission ? missionCard(mainMission) : ""}
   ${groupTitle("Para resolver agora")}
   ${resolve.length ? list(resolve.map(x => item({title:x.t, sub:x.s,
       chips:x.hot?chip("atenção","hot"):""})))
@@ -1219,7 +1381,7 @@ function viewPlano(section){
       body += `<div class="mission-row ${m.done?"done":""}" data-search="${esc(String(m.title).toLowerCase())}">
         <span class="mark" aria-hidden="true">✓</span>
         <div><div class="t">${esc(m.title)}${m.done?chip("feita","ok"):""}</div>
-        ${has(m.detail)?`<div class="s">${esc(m.detail)}</div>`:""}</div></div>`;
+        ${missionDetail(m.detail)}</div></div>`;
     }
     const done = missions.filter(m => m.done).length;
     return header(section, `${done} de ${missions.length} missões feitas.`) + body;
