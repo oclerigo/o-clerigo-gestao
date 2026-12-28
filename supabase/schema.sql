@@ -457,6 +457,31 @@ create policy "damage_records_delete_authenticated" on public.damage_records
 grant select, insert, update, delete on public.damage_records to authenticated;
 
 
+
+-- Fase 2 (migração): tabela genérica para chaves do painel sem tabela
+-- própria (estoque físico, notas, nichos, reservas, histórico legado etc.).
+-- Cada linha guarda em data._source_key de qual chave do painel veio.
+create table if not exists public.panel_records (
+  id uuid primary key default gen_random_uuid(),
+  data jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.panel_records enable row level security;
+drop policy if exists "panel_records_select_authenticated" on public.panel_records;
+create policy "panel_records_select_authenticated" on public.panel_records
+  for select to authenticated using (true);
+drop policy if exists "panel_records_insert_authenticated" on public.panel_records;
+create policy "panel_records_insert_authenticated" on public.panel_records
+  for insert to authenticated with check (true);
+drop policy if exists "panel_records_update_authenticated" on public.panel_records;
+create policy "panel_records_update_authenticated" on public.panel_records
+  for update to authenticated using (true) with check (true);
+drop policy if exists "panel_records_delete_authenticated" on public.panel_records;
+create policy "panel_records_delete_authenticated" on public.panel_records
+  for delete to authenticated using (true);
+grant select, insert, update, delete on public.panel_records to authenticated;
+
 -- Conferência rápida (opcional): lista as tabelas criadas.
 -- select table_name from information_schema.tables
 -- where table_schema = 'public' order by table_name;

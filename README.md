@@ -36,6 +36,22 @@ fora do painel do Muse para o Jean poder usar e editar sem depender de ninguém.
 3. Branch: **main**, pasta **/ (root)**. Salve.
 4. O site abre em `https://oclerigo.github.io/o-clerigo-gestao/`.
 
+## Importar os dados do painel (fase 2)
+
+1. Rode de novo o [`supabase/schema.sql`](supabase/schema.sql) inteiro no
+   **SQL Editor** do Supabase (idempotente; cria a tabela genérica
+   `panel_records` para as chaves do painel sem tabela própria).
+2. Abra o site, faça login e clique em **Importar backup** no topo.
+3. Escolha o arquivo JSON exportado do painel.
+4. Confira a prévia: contagem de registros por tabela e os totais
+   financeiros do arquivo. Só então clique em **Confirmar importação**.
+5. Acompanhe o resultado por tabela na tela. Importar o mesmo arquivo de
+   novo não duplica: os registros desta importação são substituídos
+   (marcados com `_import_source`), e nada fora dela é tocado.
+
+O arquivo JSON do backup contém os números da loja: guarde-o fora deste
+repositório público, como qualquer documento financeiro.
+
 ## Backup
 
 O plano Free do Supabase não tem backup automático. O botão **Backup** no topo
@@ -49,10 +65,9 @@ index.html            app de página única (login, navegação, listas, backup)
 supabase/schema.sql   tabelas vivas + RLS + policies (rodar no SQL Editor)
 ```
 
-## Estado (fase 1)
+## Estado (fase 2)
 
-Estrutura, login, navegação com sub-abas nomeadas (Início, Pedidos, Catálogo,
-Estoque, Mais → Lucros, Plano da loja, Histórico), listas lendo do Supabase e
-exportação de backup. A migração dos dados do painel atual e as telas de
-registro entram nas próximas fases, com conferência de totais antes de o site
-virar o sistema oficial. Até lá, o painel atual continua sendo a fonte oficial.
+Estrutura, login, navegação com sub-abas nomeadas, listas lendo do Supabase,
+exportação de backup e importação do backup do painel com prévia de totais e
+idempotência. As telas de registro entram nas próximas fases. Até o Jean
+julgar o site pronto, o painel atual continua sendo a fonte oficial.

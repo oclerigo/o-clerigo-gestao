@@ -82,6 +82,17 @@ nav button{background:none;border:0;color:var(--muted);padding:9px 2px 7px;font-
 nav button .ic{display:block;font-size:19px;line-height:1.2}
 nav button.active{color:#fff}
 nav button.active .ic{color:var(--blood)}
+
+/* ---------- importação ---------- */
+#import-dialog{border:1px solid var(--line);background:var(--panel);color:var(--text);
+  border-radius:16px;padding:20px;max-width:min(560px,92vw);width:100%}
+#import-dialog::backdrop{background:rgba(0,0,0,.7)}
+#import-dialog table{width:100%;border-collapse:collapse;font-size:13px;margin:10px 0}
+#import-dialog td,#import-dialog th{border-bottom:1px solid var(--line);padding:5px 4px;text-align:left}
+#import-dialog td:last-child,#import-dialog th:last-child{text-align:right}
+.dialog-btns{display:flex;gap:8px;margin-top:14px}
+.dialog-btns .btn{flex:1}
+#import-progress{font-size:13px;color:var(--muted);white-space:pre-wrap;margin-top:10px}
 </style>
 </head>
 <body>
@@ -110,13 +121,25 @@ nav button.active .ic{color:var(--blood)}
     <div class="logo">O <span>Clérigo</span></div>
     <div class="spacer"></div>
     <div class="who" id="who"></div>
+    <button class="icon-btn" id="import-btn" title="Importar backup do painel">Importar backup</button>
     <button class="icon-btn" id="backup-btn" title="Exportar backup JSON">Backup</button>
+    <input type="file" id="import-file" accept="application/json,.json" hidden>
     <button class="icon-btn" id="logout-btn">Sair</button>
   </header>
   <main id="main"></main>
   <nav id="nav"></nav>
 </section>
 
+
+<dialog id="import-dialog">
+  <h2>Importar backup do painel</h2>
+  <div id="import-preview"></div>
+  <div id="import-progress"></div>
+  <div class="dialog-btns">
+    <button class="btn ghost" id="import-cancel">Cancelar</button>
+    <button class="btn" id="import-confirm">Confirmar importação</button>
+  </div>
+</dialog>
 <script>
 "use strict";
 /* Chave publishable: pública por desenho. A proteção é o RLS no Supabase —
@@ -129,7 +152,7 @@ const TABLES = [
   "catalog_products","orders","filaments","materials","missions",
   "finance_entries","expenses","calc_params","finance_summary",
   "investor_rule","investor_amortizations","live_consignments",
-  "live_consignment_movements","live_kits","live_kit_components","damage_records"
+  "live_consignment_movements","live_kits","live_kit_components","damage_records","panel_records"
 ];
 
 /* Estrutura de navegação (especificação 19/12/2026).
@@ -356,6 +379,162 @@ async function render(){
   const section = sectionById(current.section);
   if (section) return renderSection(main, section);
 }
+
+
+/* ---------- importação do backup do painel (fase 2) ----------
+   Estratégia de idempotência: cada registro importado carrega em `data`
+   _import_source = "painel-2026-12-28" e _import_key estável
+   (chave de origem + id original, ou hash do conteúdo quando não há id).
+   Antes de inserir, apaga das tabelas alvo só as linhas dessa mesma
+   _import_source e reinsere. Importar duas vezes não duplica; registros
+   criados fora desta importação nunca são tocados.
+   Chaves do painel sem tabela própria vão para panel_records com
+   _source_key, para nada se perder na migração. */
+const IMPORT_SOURCE = "painel-2026-12-28";
+let pendingImport = null;
+
+function importHash(text){
+  let h = 5381;
+  for (let i = 0; i < text.length; i++) h = ((h << 5) + h + text.charCodeAt(i)) >>> 0;
+  return h.toString(36);
+}
+function buildImportPlan(panel){
+  const plan = {};
+  for (const t of TABLES) plan[t] = [];
+  const add = (table, sourceKey, record) => {
+    const base = (record && typeof record === "object" && !Array.isArray(record))
+      ? record : { value: record };
+    const key = sourceKey + ":" + (base.id ?? importHash(JSON.stringify(base)));
+    plan[table].push({ data: { ...base,
+      _import_source: IMPORT_SOURCE, _import_key: key, _source_key: sourceKey } });
+  };
+  const addList = (table, sourceKey, list) => {
+    if (Array.isArray(list)) for (const r of list) add(table, sourceKey, r);
+  };
+  const legacy = panel.legacy || {};
+  addList("catalog_products", "legacy.catalog", legacy.catalog);
+  addList("orders", "orders", panel.orders);
+  addList("filaments", "filaments", panel.filaments);
+  addList("materials", "legacy.materials", legacy.materials);
+  addList("missions", "missions", panel.missions);
+  addList("finance_entries", "legacy.finance", legacy.finance);
+  addList("finance_entries", "sales", panel.sales);
+  addList("expenses", "expenses", panel.expenses);
+  if (panel.calcParams) add("calc_params", "calcParams", panel.calcParams);
+  if (panel.summary) add("finance_summary", "summary", { ...panel.summary,
+    receivableCents: panel.receivableCents, payableCents: panel.payableCents,
+    sold: (panel.summary.grossSoldCents ?? 0) / 100,
+    received: (panel.summary.receivedCents ?? 0) / 100,
+    receivable: (panel.receivableCents ?? 0) / 100,
+    payable: (panel.payableCents ?? 0) / 100 });
+  if (panel.investorRule) add("investor_rule", "investorRule", panel.investorRule);
+  addList("investor_amortizations", "investorAmortizations", panel.investorAmortizations);
+  addList("live_consignments", "liveConsignments", panel.liveConsignments);
+  for (const c of panel.liveConsignments || [])
+    for (const m of c.movements || [])
+      add("live_consignment_movements", "liveConsignments.movements",
+          { ...m, _parent_id: c.id });
+  addList("live_kits", "liveKits", panel.liveKits);
+  for (const k of panel.liveKits || [])
+    for (const comp of k.components || [])
+      add("live_kit_components", "liveKits.components", { ...comp, _parent_id: k.id });
+  addList("damage_records", "damages", panel.damages);
+
+  const mappedTop = new Set(["legacy","orders","filaments","missions","sales",
+    "expenses","calcParams","summary","receivableCents","payableCents",
+    "investorRule","investorAmortizations","liveConsignments","liveKits","damages"]);
+  for (const [key, value] of Object.entries(panel)){
+    if (mappedTop.has(key)) continue;
+    if (Array.isArray(value)) addList("panel_records", key, value);
+    else add("panel_records", key, value);
+  }
+  const mappedLegacy = new Set(["catalog","materials","finance"]);
+  for (const [key, value] of Object.entries(legacy)){
+    if (mappedLegacy.has(key)) continue;
+    if (Array.isArray(value)) addList("panel_records", "legacy." + key, value);
+    else add("panel_records", "legacy." + key, value);
+  }
+  return plan;
+}
+function importTotals(panel){
+  const sum = panel.summary || {};
+  const stockQty = Array.isArray(panel.stock)
+    ? panel.stock.reduce((a, r) => a + (r.qty || 0), 0) : null;
+  const filamentGrams = sum.filamentGrams ??
+    (Array.isArray(panel.filaments)
+      ? panel.filaments.reduce((a, r) => a + (r.grams || 0), 0) : null);
+  return [
+    ["Vendido", brl((sum.grossSoldCents ?? 0) / 100)],
+    ["Recebido (reconciliado)", brl((sum.receivedCents ?? 0) / 100)],
+    ["A receber", brl((panel.receivableCents ?? 0) / 100)],
+    ["A pagar", brl((panel.payableCents ?? 0) / 100)],
+    ["Estoque (peças)", stockQty ?? "—"],
+    ["Filamento (g)", filamentGrams ?? "—"],
+  ];
+}
+$("#import-btn").addEventListener("click", () => $("#import-file").click());
+$("#import-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file) return;
+  let panel;
+  try { panel = JSON.parse(await file.text()); }
+  catch(err){ alert("Arquivo inválido: não é um JSON legível."); return; }
+  if (!panel || typeof panel !== "object" || !panel.summary){
+    alert("Este arquivo não parece o backup do painel (falta o resumo financeiro).");
+    return;
+  }
+  pendingImport = buildImportPlan(panel);
+  const rows = TABLES.filter(t => pendingImport[t].length)
+    .map(t => `<tr><td>${esc(t)}</td><td>${pendingImport[t].length}</td></tr>`).join("");
+  const totals = importTotals(panel)
+    .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
+  $("#import-preview").innerHTML =
+    `<p>Confira antes de importar. Reimportar substitui só os registros
+     desta mesma importação, sem duplicar.</p>
+     <table><tr><th>Totais do arquivo</th><th></th></tr>${totals}</table>
+     <table><tr><th>Tabela</th><th>Registros</th></tr>${rows}</table>`;
+  $("#import-progress").textContent = "";
+  $("#import-confirm").disabled = false;
+  $("#import-dialog").showModal();
+});
+$("#import-cancel").addEventListener("click", () => $("#import-dialog").close());
+$("#import-confirm").addEventListener("click", async () => {
+  if (!pendingImport) return;
+  const btn = $("#import-confirm"), prog = $("#import-progress");
+  btn.disabled = true;
+  const lines = [];
+  let failures = 0;
+  for (const table of TABLES){
+    const rows = pendingImport[table];
+    if (!rows.length) continue;
+    prog.textContent = lines.join("\n") + `\nImportando ${table} (${rows.length})…`;
+    try {
+      const del = await db.from(table).delete()
+        .eq("data->>_import_source", IMPORT_SOURCE);
+      if (del.error) throw del.error;
+      for (let i = 0; i < rows.length; i += 100){
+        const ins = await db.from(table).insert(rows.slice(i, i + 100));
+        if (ins.error) throw ins.error;
+      }
+      lines.push(`✓ ${table}: ${rows.length} registros`);
+    } catch(err){
+      failures++;
+      lines.push(`✗ ${table}: ${err.message || err}` +
+        (table === "panel_records"
+          ? " — rode o supabase/schema.sql atualizado no SQL Editor e importe de novo."
+          : ""));
+    }
+    prog.textContent = lines.join("\n");
+  }
+  lines.push(failures
+    ? `Terminou com ${failures} tabela(s) com erro. Corrija e importe de novo: não duplica.`
+    : "Importação concluída. Feche e confira o Início.");
+  prog.textContent = lines.join("\n");
+  btn.disabled = false;
+  pendingImport = null;
+  render();
+});
 
 /* ---------- backup ---------- */
 async function exportBackup(){
