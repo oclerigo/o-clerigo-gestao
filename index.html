@@ -466,6 +466,80 @@ nav .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;heigh
   :root{--content:1400px}
   .list{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 }
+
+/* ---------- celular: nada cobre texto, nada vaza da tela ----------
+   Buscar e Registrar moram no cabeçalho (em fluxo, espaço reservado),
+   o dock é a única coisa fixa embaixo e o fim da página tem respiro
+   maior que ele — o último card aparece inteiro. */
+.item,.mission-row,.menu-item,.caixinha,.hero,.mission{min-width:0;max-width:100%}
+.item .top>div{min-width:0}
+.item .t{overflow-wrap:anywhere}
+.item .s,.mission-row .s,.menu-item small{overflow-wrap:anywhere}
+.item .money{flex:0 1 auto;min-width:0;overflow-wrap:anywhere}
+.chip{max-width:100%;white-space:normal;overflow-wrap:anywhere;text-align:left}
+details.more{max-width:100%}
+details.more summary{box-sizing:border-box}
+.kv{grid-template-columns:minmax(0,auto) minmax(0,1fr)}
+.kv dt,.kv dd{min-width:0;overflow-wrap:anywhere}
+.note-details{background:var(--surface);border:1px solid var(--line);border-radius:18px;
+  padding:4px 16px;margin-top:14px;box-shadow:inset 0 1px 0 rgba(255,235,225,.05)}
+.note-details summary{cursor:pointer;list-style:none;min-height:48px;display:flex;
+  align-items:center;justify-content:space-between;gap:12px;font-weight:800;font-size:14px}
+.note-details summary::-webkit-details-marker{display:none}
+.note-details summary .hint{color:var(--accent-light);font-size:13px;font-weight:800;white-space:nowrap}
+.note-details summary .hint::after{content:"▾";margin-left:5px;font-size:11px}
+.note-details[open] summary .hint::after{content:"▴"}
+.note-details .note-text{padding-bottom:14px}
+@media (max-width:899px){
+  html,body{overflow-x:hidden}
+  .list{grid-template-columns:minmax(0,1fr)}
+  header{flex-wrap:wrap;padding:8px 14px 10px;row-gap:8px}
+  header .logo{order:1;font-size:20px}
+  header .spacer{display:none}
+  header .quiet-btn{order:2;margin-left:auto;padding:8px 5px}
+  header .quiet-btn + .quiet-btn{margin-left:0}
+  #search-fab{order:3;position:static;flex:1 1 0;min-height:46px;padding:10px 12px;
+    font-size:14px;box-shadow:none}
+  #fab{order:4;position:static;flex:1.35 1 0;min-height:46px;padding:10px 12px;
+    font-size:14.5px;box-shadow:none}
+  main{padding:16px 14px 30px}
+  #app{padding-bottom:calc(108px + env(safe-area-inset-bottom))}
+  #toast{bottom:calc(100px + env(safe-area-inset-bottom))}
+  .subtabs{mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);
+    -webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);
+    padding-right:28px}
+  .hero{padding:18px 16px 16px;gap:10px}
+  .hero .v{font-size:31px}
+  .ring{width:84px;height:84px}
+  .ring svg{width:84px;height:84px}
+  .verbs{margin:-14px 2px 0}
+  .verbs button{font-size:11.5px}
+  .strip3 .v{font-size:16.5px}
+  .strip3 .k{font-size:9.5px;letter-spacing:.06em}
+  .caixinhas{gap:8px}
+  .caixinha{padding:12px}
+  .caixinha .v{font-size:20px}
+  .item{padding:14px}
+  .chip{margin-left:0;margin-top:5px}
+  .item .t{display:block}
+  h3.group{font-size:20px;margin:30px 0 14px}
+  .qrow{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  .color-row{grid-template-columns:minmax(0,1fr) 84px 44px}
+  .sheet{max-width:100vw}
+  .item .money{white-space:normal}
+  .pick-list button>*{min-width:0;overflow-wrap:anywhere}
+  #toast .tx{min-width:0;overflow-wrap:anywhere}
+  .verbs button{min-width:0}
+}
+@media (max-width:380px){
+  header .quiet-btn{font-size:12px;padding:8px 4px}
+  .hero .v{font-size:28px}
+  .ring{width:76px;height:76px}
+  .ring svg{width:76px;height:76px}
+  .ring .pct{font-size:20px}
+  .verbs .ic{width:36px;height:36px}
+  .strip3 .v{font-size:15px}
+}
 </style>
 </head>
 <body>
@@ -655,6 +729,13 @@ function emptyState(title, hint){
   return `<div class="empty"><strong>${esc(title)}</strong>${esc(hint)}</div>`;
 }
 function groupTitle(t){ return `<h3 class="group">${esc(t)}</h3>`; }
+function noteBlock(note){
+  if (!has(note)) return "";
+  return `<details class="note-details"><summary><span>Nota do resumo</span>` +
+    `<span class="hint">ver nota completa</span></summary>` +
+    `<p class="note-text">${esc(note)}</p></details>`;
+}
+
 function searchBox(placeholder){
   return `<input class="search" type="search" placeholder="${esc(placeholder)}"
     aria-label="${esc(placeholder)}" oninput="filterList(this)">`;
@@ -761,6 +842,8 @@ function header(section, lede){
 function bindSubtabs(main){
   main.querySelectorAll(".subtab").forEach(b =>
     b.addEventListener("click", () => { current.subtab = +b.dataset.i; render(); }));
+  const active = main.querySelector(".subtab.active");
+  if (active) active.scrollIntoView({block:"nearest", inline:"nearest"});
 }
 </script>
 <script>
@@ -855,7 +938,7 @@ function viewInicio(){
     : emptyState("Nada pendente","Nenhuma cobrança, filamento acabando ou peça parada no momento.")}
   </div>
   ${storeItems.length ? `<div class="home-stores">${groupTitle("Lojas parceiras") + list(storeItems)}</div>` : ""}
-  ${has(s.note) ? `<div class="home-note">${groupTitle("Nota do resumo")}<p class="note-text">${esc(s.note)}</p></div>` : ""}
+  ${has(s.note) ? `<div class="home-note">${noteBlock(s.note)}</div>` : ""}
   </div>`;
 }
 
@@ -1093,7 +1176,7 @@ function viewLucros(section){
       ${item({title:"Meta do mês", money:brlC(s.monthlyGoalCents)})}
       ${item({title:"Meta grande", money:brlC(s.bigGoalCents)})}
     </div>
-    ${has(s.note) ? groupTitle("Nota do resumo") + `<p class="note-text">${esc(s.note)}</p>` : ""}`;
+    ${noteBlock(s.note)}`;
   }
   if (tab === "Vendas"){
     const sales = DATA.finance_entries.filter(x => ["sales","legacy.sales"].includes(x._source_key))
