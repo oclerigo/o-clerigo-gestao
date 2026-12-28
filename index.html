@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>O Clérigo — Gestão 3D</title>
+<meta name="theme-color" content="#0a0505">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{
+  --bg:#0a0505; --panel:#160b0b; --panel2:#1f0f0f; --line:#3a1518;
+  --blood:#c1121f; --blood2:#780000; --text:#f3e9e9; --muted:#b79a9a;
+  --ok:#7fb069; --warn:#e0a458;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--text);
+  font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:#ff8f98}
+button{font:inherit;cursor:pointer}
+input{font:inherit}
+
+/* ---------- login ---------- */
+#login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login-card{width:100%;max-width:380px;background:var(--panel);border:1px solid var(--line);
+  border-radius:16px;padding:28px 24px;box-shadow:0 20px 60px rgba(0,0,0,.6)}
+.logo{font-size:30px;font-weight:800;letter-spacing:.5px;text-align:center}
+.logo span{color:var(--blood)}
+.tagline{text-align:center;color:var(--muted);font-size:13px;margin:4px 0 22px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:6px}
+.field input{width:100%;padding:12px;border-radius:10px;border:1px solid var(--line);
+  background:#0d0606;color:var(--text)}
+.field input:focus{outline:2px solid var(--blood2);border-color:var(--blood)}
+.btn{width:100%;padding:13px;border:0;border-radius:10px;background:var(--blood);
+  color:#fff;font-weight:700}
+.btn:active{background:var(--blood2)}
+.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--text);font-weight:600}
+.msg{min-height:20px;font-size:13px;margin-top:12px;text-align:center;color:var(--warn)}
+
+/* ---------- app ---------- */
+#app{display:none;min-height:100dvh;padding-bottom:76px}
+header{position:sticky;top:0;z-index:5;background:rgba(10,5,5,.92);backdrop-filter:blur(6px);
+  border-bottom:1px solid var(--line);padding:12px 16px;display:flex;align-items:center;gap:10px}
+header .logo{font-size:19px;text-align:left}
+header .spacer{flex:1}
+header .who{font-size:12px;color:var(--muted);max-width:38vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.icon-btn{background:var(--panel2);border:1px solid var(--line);color:var(--text);
+  border-radius:9px;padding:8px 11px;font-size:13px}
+main{padding:16px;max-width:760px;margin:0 auto}
+h2{font-size:18px;margin:4px 0 12px}
+.subtabs{display:flex;gap:8px;overflow-x:auto;padding-bottom:10px;margin-bottom:6px;scrollbar-width:none}
+.subtabs::-webkit-scrollbar{display:none}
+.subtab{flex:0 0 auto;background:var(--panel);border:1px solid var(--line);color:var(--muted);
+  padding:8px 14px;border-radius:999px;font-size:13px;font-weight:600}
+.subtab.active{background:var(--blood2);border-color:var(--blood);color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px}
+.card .k{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.card .v{font-size:22px;font-weight:800;margin-top:4px}
+.card .v small{font-size:12px;color:var(--muted);font-weight:600}
+.list{display:flex;flex-direction:column;gap:8px}
+.row{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.row .t{font-weight:700}
+.row .s{font-size:13px;color:var(--muted);margin-top:2px;word-break:break-word}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:26px 18px;text-align:center;color:var(--muted)}
+.empty .big{font-size:28px;margin-bottom:6px}
+.loading{text-align:center;color:var(--muted);padding:26px}
+.more{margin-top:8px}
+.more summary{cursor:pointer;color:#ff8f98;font-size:13px}
+.more pre{white-space:pre-wrap;word-break:break-word;font-size:12px;color:var(--muted);
+  background:#0d0606;border:1px solid var(--line);border-radius:10px;padding:10px;overflow:auto}
+.menu-list{display:flex;flex-direction:column;gap:8px}
+.menu-item{display:flex;justify-content:space-between;align-items:center;width:100%;text-align:left;
+  background:var(--panel);border:1px solid var(--line);color:var(--text);border-radius:12px;padding:15px}
+.menu-item small{color:var(--muted)}
+
+/* ---------- navegação inferior ---------- */
+nav{position:fixed;left:0;right:0;bottom:0;z-index:6;background:rgba(13,6,6,.97);
+  border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(5,1fr);
+  padding-bottom:env(safe-area-inset-bottom)}
+nav button{background:none;border:0;color:var(--muted);padding:9px 2px 7px;font-size:11px;font-weight:600}
+nav button .ic{display:block;font-size:19px;line-height:1.2}
+nav button.active{color:#fff}
+nav button.active .ic{color:var(--blood)}
+</style>
+</head>
+<body>
+
+<!-- ============ LOGIN ============ -->
+<section id="login">
+  <form class="login-card" id="login-form">
+    <div class="logo">O <span>Clérigo</span></div>
+    <div class="tagline">Gestão 3D — acesso restrito</div>
+    <div class="field">
+      <label for="email">E-mail</label>
+      <input id="email" type="email" autocomplete="username" required>
+    </div>
+    <div class="field">
+      <label for="password">Senha</label>
+      <input id="password" type="password" autocomplete="current-password" required>
+    </div>
+    <button class="btn" type="submit" id="login-btn">Entrar</button>
+    <div class="msg" id="login-msg"></div>
+  </form>
+</section>
+
+<!-- ============ APP ============ -->
+<section id="app">
+  <header>
+    <div class="logo">O <span>Clérigo</span></div>
+    <div class="spacer"></div>
+    <div class="who" id="who"></div>
+    <button class="icon-btn" id="backup-btn" title="Exportar backup JSON">Backup</button>
+    <button class="icon-btn" id="logout-btn">Sair</button>
+  </header>
+  <main id="main"></main>
+  <nav id="nav"></nav>
+</section>
+
+<script>
+"use strict";
+/* Chave publishable: pública por desenho. A proteção é o RLS no Supabase —
+   sem login, nenhuma tabela devolve dado. Nunca coloque chave secret aqui. */
+const SUPABASE_URL = "https://exbtwvepynzsqijmouvy.supabase.co";
+const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gCYZk9mOU9V_CxoN2EWH8A_o9rMzAox";
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+
+const TABLES = [
+  "catalog_products","orders","filaments","materials","missions",
+  "finance_entries","expenses","calc_params","finance_summary",
+  "investor_rule","investor_amortizations","live_consignments",
+  "live_consignment_movements","live_kits","live_kit_components","damage_records"
+];
+
+/* Estrutura de navegação (especificação 19/12/2026).
+   Cada sub-aba lê de uma tabela; nesta fase, lista simples e honesta. */
+const SECTIONS = [
+  { id:"inicio", label:"Início", icon:"⌂", subtabs:[] },
+  { id:"pedidos", label:"Pedidos", icon:"▤", subtabs:[
+    { label:"Abertos", table:"orders" },
+    { label:"Receber/pagar", table:"finance_entries" },
+    { label:"Fechados", table:"orders" },
+    { label:"Todos", table:"orders" },
+  ]},
+  { id:"catalogo", label:"Catálogo", icon:"◆", subtabs:[
+    { label:"Produtos", table:"catalog_products" },
+    { label:"Preços", table:"catalog_products" },
+    { label:"Kits", table:"live_kits" },
+  ]},
+  { id:"estoque", label:"Estoque", icon:"▦", subtabs:[
+    { label:"Peças", table:"catalog_products" },
+    { label:"Filamentos", table:"filaments" },
+    { label:"Materiais", table:"materials" },
+    { label:"Valor parado", table:"catalog_products" },
+  ]},
+  { id:"mais", label:"Mais", icon:"☰", subtabs:[] },
+];
+const MORE_SECTIONS = [
+  { id:"lucros", label:"Lucros", subtabs:[
+    { label:"Resumo", table:"finance_summary" },
+    { label:"Vendas", table:"finance_entries" },
+    { label:"Preços", table:"catalog_products" },
+    { label:"Auditoria", table:"finance_entries" },
+  ]},
+  { id:"plano", label:"Plano da loja", subtabs:[
+    { label:"Missões", table:"missions" },
+    { label:"Lojas", table:"live_consignments" },
+    { label:"Produção", table:"orders" },
+    { label:"Prospecção", table:"live_consignments" },
+    { label:"Investidor", table:"investor_amortizations" },
+    { label:"Estratégias", table:"missions" },
+  ]},
+  { id:"historico", label:"Histórico", subtabs:[
+    { label:"Vendas", table:"finance_entries" },
+    { label:"Financeiro", table:"finance_entries" },
+    { label:"Impressões", table:"orders" },
+    { label:"Consignações", table:"live_consignment_movements" },
+    { label:"Backup", table:null },
+  ]},
+];
+
+let current = { section:"inicio", subtab:0 };
+const $ = (s) => document.querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c =>
+  ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const brl = (v) => (typeof v === "number" && isFinite(v))
+  ? v.toLocaleString("pt-BR",{style:"currency",currency:"BRL"}) : "—";
+
+/* ---------- autenticação ---------- */
+async function refreshSession(){
+  const { data } = await db.auth.getSession();
+  const session = data.session;
+  $("#login").style.display = session ? "none" : "flex";
+  $("#app").style.display = session ? "block" : "none";
+  if (session){
+    $("#who").textContent = session.user.email || "";
+    renderNav();
+    render();
+  }
+}
+$("#login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const btn = $("#login-btn"), msg = $("#login-msg");
+  btn.disabled = true; msg.textContent = "Entrando…";
+  const { error } = await db.auth.signInWithPassword({
+    email: $("#email").value.trim(),
+    password: $("#password").value,
+  });
+  btn.disabled = false;
+  if (error){
+    msg.textContent = "Não entrou: confira e-mail e senha.";
+  } else {
+    msg.textContent = "";
+    $("#password").value = "";
+    refreshSession();
+  }
+});
+$("#logout-btn").addEventListener("click", async () => {
+  await db.auth.signOut();
+  refreshSession();
+});
+db.auth.onAuthStateChange(() => refreshSession());
+
+/* ---------- navegação ---------- */
+function sectionById(id){
+  return SECTIONS.find(s => s.id === id) || MORE_SECTIONS.find(s => s.id === id);
+}
+function renderNav(){
+  $("#nav").innerHTML = SECTIONS.map(s =>
+    `<button data-id="${s.id}" class="${current.section===s.id?"active":""}">
+       <span class="ic">${s.icon}</span>${esc(s.label)}
+     </button>`).join("");
+  $("#nav").querySelectorAll("button").forEach(b =>
+    b.addEventListener("click", () => {
+      current = { section:b.dataset.id, subtab:0 };
+      renderNav(); render();
+    }));
+}
+
+function emptyState(title, hint){
+  return `<div class="empty"><div class="big">🩸</div>
+    <strong>${esc(title)}</strong><br>${esc(hint)}</div>`;
+}
+
+async function fetchTable(table){
+  const { data, error } = await db.from(table).select("*")
+    .order("created_at", { ascending:false }).limit(500);
+  if (error) throw error;
+  return data || [];
+}
+
+function rowTitle(row){
+  const d = row.data || {};
+  return d.name || d.title || d.product || d.description || d.sku ||
+         row.name || row.title || row.id;
+}
+function rowSub(row){
+  const d = row.data || {};
+  const bits = [];
+  if (d.sku) bits.push(d.sku);
+  if (typeof d.price === "number") bits.push(brl(d.price));
+  if (typeof d.qty === "number") bits.push(d.qty + " un");
+  if (typeof d.grams === "number") bits.push(d.grams + " g");
+  if (d.status) bits.push(d.status);
+  if (row.created_at) bits.push(new Date(row.created_at).toLocaleDateString("pt-BR"));
+  return bits.join(" · ");
+}
+function renderRows(rows, emptyTitle){
+  if (!rows.length)
+    return emptyState(emptyTitle, "Nada aqui ainda. Quando os dados forem migrados, aparecem nesta lista.");
+  return `<div class="list">` + rows.map(r => `
+    <div class="row">
+      <div class="t">${esc(rowTitle(r))}</div>
+      <div class="s">${esc(rowSub(r))}</div>
+      <details class="more"><summary>mostrar mais detalhes</summary>
+        <pre>${esc(JSON.stringify(r.data ?? r, null, 2))}</pre>
+      </details>
+    </div>`).join("") + `</div>`;
+}
+
+async function renderInicio(main){
+  main.innerHTML = `<h2>Início</h2><div class="loading">Carregando…</div>`;
+  let summary = null, counts = {};
+  try {
+    const rows = await fetchTable("finance_summary");
+    if (rows.length) summary = rows[0].data || rows[0];
+  } catch(e){ /* tabela pode ainda não existir: estado vazio honesto */ }
+  for (const t of ["orders","catalog_products","live_consignments"]){
+    try {
+      const { count } = await db.from(t).select("*",{count:"exact",head:true});
+      counts[t] = count ?? 0;
+    } catch(e){ counts[t] = null; }
+  }
+  const cards = summary ? `
+    <div class="cards">
+      <div class="card"><div class="k">Vendido</div><div class="v">${brl(summary.sold ?? summary.vendido)}</div></div>
+      <div class="card"><div class="k">Recebido</div><div class="v">${brl(summary.received ?? summary.recebido)}</div></div>
+      <div class="card"><div class="k">A receber</div><div class="v">${brl(summary.receivable ?? summary.a_receber)}</div></div>
+      <div class="card"><div class="k">A pagar</div><div class="v">${brl(summary.payable ?? summary.a_pagar)}</div></div>
+    </div>`
+    : emptyState("Sem números ainda",
+        "O resumo financeiro aparece aqui depois da migração dos dados do painel.");
+  main.innerHTML = `<h2>Início</h2>${cards}
+    <div class="cards">
+      <div class="card"><div class="k">Pedidos</div><div class="v">${counts.orders ?? "—"}</div></div>
+      <div class="card"><div class="k">Produtos</div><div class="v">${counts.catalog_products ?? "—"}</div></div>
+      <div class="card"><div class="k">Consignações vivas</div><div class="v">${counts.live_consignments ?? "—"}</div></div>
+    </div>`;
+}
+
+async function renderSection(main, section){
+  const sub = section.subtabs[current.subtab] || section.subtabs[0];
+  const tabs = section.subtabs.length ? `<div class="subtabs">` +
+    section.subtabs.map((t,i) =>
+      `<button class="subtab ${i===current.subtab?"active":""}" data-i="${i}">${esc(t.label)}</button>`
+    ).join("") + `</div>` : "";
+  main.innerHTML = `<h2>${esc(section.label)}</h2>${tabs}<div class="loading">Carregando…</div>`;
+  main.querySelectorAll(".subtab").forEach(b =>
+    b.addEventListener("click", () => { current.subtab = +b.dataset.i; render(); }));
+  const body = main.querySelector(".loading");
+  if (!sub || !sub.table){
+    body.outerHTML = `<div class="list">
+      <div class="row"><div class="t">Backup</div>
+      <div class="s">O plano Free não tem backup automático. Exporte com frequência.</div>
+      <p><button class="btn" id="backup-btn-2">Exportar backup JSON</button></p></div></div>`;
+    const b2 = $("#backup-btn-2");
+    if (b2) b2.addEventListener("click", exportBackup);
+    return;
+  }
+  try {
+    const rows = await fetchTable(sub.table);
+    body.outerHTML = renderRows(rows, sub.label + ": vazio");
+  } catch(e){
+    body.outerHTML = emptyState("Tabela ainda não criada",
+      "Rode o supabase/schema.sql no SQL Editor do Supabase e recarregue.");
+  }
+}
+
+function renderMais(main){
+  main.innerHTML = `<h2>Mais</h2><div class="menu-list">` +
+    MORE_SECTIONS.map(s =>
+      `<button class="menu-item" data-id="${s.id}">
+         <span>${esc(s.label)}</span><small>${s.subtabs.map(t=>esc(t.label)).join(" · ")}</small>
+       </button>`).join("") + `</div>`;
+  main.querySelectorAll(".menu-item").forEach(b =>
+    b.addEventListener("click", () => {
+      current = { section:b.dataset.id, subtab:0 };
+      renderNav(); render();
+    }));
+}
+
+async function render(){
+  const main = $("#main");
+  if (current.section === "inicio") return renderInicio(main);
+  if (current.section === "mais") return renderMais(main);
+  const section = sectionById(current.section);
+  if (section) return renderSection(main, section);
+}
+
+/* ---------- backup ---------- */
+async function exportBackup(){
+  const btn = $("#backup-btn");
+  btn.disabled = true; btn.textContent = "Exportando…";
+  const dump = { exported_at: new Date().toISOString(), tables:{} };
+  for (const t of TABLES){
+    try { dump.tables[t] = await fetchTable(t); }
+    catch(e){ dump.tables[t] = { error: String(e.message || e) }; }
+  }
+  const blob = new Blob([JSON.stringify(dump, null, 2)], {type:"application/json"});
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = "o-clerigo-backup-" + new Date().toISOString().slice(0,10) + ".json";
+  a.click();
+  URL.revokeObjectURL(a.href);
+  btn.disabled = false; btn.textContent = "Backup";
+}
+$("#backup-btn").addEventListener("click", exportBackup);
+
+refreshSession();
+</script>
+</body>
+</html>
