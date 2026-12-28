@@ -630,8 +630,8 @@ h3.group::before,h3.group::after{min-width:16px}
    resultados não ficarem presos numa coluna estreita com vazio ao lado. */
 .list{display:block;--cols:1;column-count:max(1,min(var(--cols),var(--visible,99)));
   column-gap:10px}
-.list>.item,.list>.mission-row{display:inline-block;width:100%;margin:0 0 10px;
-  break-inside:avoid;vertical-align:top}
+.list>.item,.list>.mission-row{display:block;width:100%;margin:0 0 10px;
+  break-inside:avoid}
 .menu-list{display:block;--cols:1;column-count:var(--cols);column-gap:10px}
 .menu-list>.menu-item{display:flex;width:100%;margin:0 0 10px;break-inside:avoid}
 .mission-stats{display:block;columns:2;column-gap:8px}
@@ -648,6 +648,37 @@ h3.group::before,h3.group::after{min-width:16px}
 @media (min-width:1180px){
   .list{--cols:3}
   .home-side .list,.home-stores .list,#search-results .list{--cols:1}
+}
+
+/* Grupo com poucos cards não fica preso em coluna estreita com a
+   metade da tela vazia (buraco que o Jean achou em Catálogo →
+   Kits e acessórios, só 2 produtos): até 3 cards viram grade que
+   alarga e preenche a largura disponível. 1 card ocupa a largura
+   útil com limite de leitura, centrado; 2 dividem a largura em
+   duas colunas largas; 3 em três. A alvenaria continua valendo
+   para grupos maiores, onde ela equilibra as alturas. */
+@media (min-width:700px){
+  .list.few{display:grid;column-count:auto;align-items:start;gap:10px;
+    grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr))}
+  .list.few>.item,.list.few>.mission-row{margin:0}
+  .list.few.n1{grid-template-columns:minmax(0,920px);justify-content:center}
+  /* dentro do Início a coluna já é estreita: lista continua empilhada */
+  .home-side .list.few,.home-stores .list.few{display:block;column-count:1}
+  .home-side .list.few>.item,.home-stores .list.few>.item{margin:0 0 10px}
+  #search-results .list.few{grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr))}
+  #search-results .list.few.n1{grid-template-columns:minmax(0,1fr)}
+}
+/* Card largo de grupo pequeno: conteúdo distribui pela largura em
+   vez de espremer à esquerda com vazio interno à direita. */
+@media (min-width:900px){
+  .list.few .item{padding:16px 18px}
+  .list.few .item-main{grid-template-columns:104px minmax(0,1fr);gap:16px}
+  .list.few .product-thumb{width:104px;height:104px}
+  .list.few .photo-btn{width:104px}
+  .list.few .item .t{font-size:16.5px}
+  .list.few .item .s{margin-top:6px;font-size:13.5px}
+  .list.few .item .money{font-size:19px}
+  .list.few .detail-groups{max-width:none}
 }
 
 /* densidade do painel: compacto, mas respirável; sem ar decorativo */
@@ -1114,7 +1145,9 @@ function item({title, sku, money, moneySub, sub, chips, details, search, go, goL
     ${main}${extra || ""}${det}${hint}
   </div>`;
 }
-const list = (items) => items.length ? `<div class="list" style="--visible:${items.length}">${items.join("")}</div>` : "";
+const list = (items) => items.length
+  ? `<div class="list${items.length <= 3 ? " few" : ""}${items.length === 1 ? " n1" : ""}" style="--visible:${items.length}">${items.join("")}</div>`
+  : "";
 function emptyState(title, hint){
   return `<div class="empty"><strong>${esc(title)}</strong>${esc(hint)}</div>`;
 }
@@ -1407,6 +1440,8 @@ window.filterList = function(input){
   main.querySelectorAll(".list").forEach(el => {
     const visible = [...el.children].filter(child => child.style.display !== "none").length;
     el.style.setProperty("--visible", Math.max(1, visible));
+    el.classList.toggle("few", visible <= 3);
+    el.classList.toggle("n1", visible === 1);
   });
 };
 
@@ -2260,7 +2295,7 @@ function viewPlano(section){
     const s = DATA.summary, rule = DATA.investor_rule[0];
     const amort = DATA.investor_amortizations;
     const loanLeft = s ? (s.loanTotalCents||0) - (s.loanPaidCents||0) : null;
-    return header(section, "A loja devolvendo o que você colocou nela.") + `<div class="list" style="--visible:2">
+    return header(section, "A loja devolvendo o que você colocou nela.") + `<div class="list few" style="--visible:2">
       ${s ? item({title:"Empréstimo da impressora", money:brlC(loanLeft), moneySub:"falta devolver",
         sub:`de ${brlC(s.loanTotalCents)} · já devolvidos ${brlC(s.loanPaidCents)}`}) : ""}
       ${rule ? item({title:"Regra de devolução",
@@ -2367,7 +2402,7 @@ function viewHistorico(section){
   }
   /* Cópia dos dados */
   return header(section, "Guarde uma cópia de tudo de vez em quando.") + `
-  <div class="list" style="--visible:2">
+  <div class="list few" style="--visible:2">
     <div class="item"><div class="t">Guardar uma cópia</div>
       <div class="s">Baixa um arquivo com todos os dados da loja, para guardar fora daqui. O plano gratuito não faz cópia automática — faça isso toda semana. Atenção: esta cópia é para restauração manual; o botão Importar lê o arquivo do painel, não este.</div>
       <p><button class="btn" id="backup-btn-2">Baixar cópia dos dados</button></p></div>
@@ -3443,7 +3478,7 @@ $("#global-search").addEventListener("input", (e) => {
       hits.push({ t:x.name, s:`Estoque · ${x.qty} un · ${x.location||""}`, g:go("estoque",0) });
   box.innerHTML = hits.length
     ? (hits.length > 20 ? `<p class="qhint">Mostrando 20 de ${hits.length} resultados — refine a busca para ver o resto.</p>` : "") +
-      `<div class="list" style="--visible:${Math.min(20,hits.length)}">` + hits.slice(0,20).map(h =>
+      `<div class="list${hits.length <= 3 ? " few" : ""}${hits.length === 1 ? " n1" : ""}" style="--visible:${Math.min(20,hits.length)}">` + hits.slice(0,20).map(h =>
         `<div class="item tappable" ${h.g} tabindex="0" role="button"><div class="t">${esc(h.t)}</div>
          <div class="s">${esc(h.s)}</div><div class="go-hint">ir até lá <span aria-hidden="true">›</span></div></div>`).join("") + `</div>`
     : emptyState("Nada encontrado","Confira a grafia ou tente parte do nome.");
