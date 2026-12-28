@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>O Clérigo — Gestão 3D</title>
-<meta name="theme-color" content="#070303">
+<meta name="theme-color" content="#0b0607">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Marcellus&family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet"><script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 :root{
@@ -740,6 +740,25 @@ button.chip:hover,button.chip:active{filter:brightness(1.25)}
 .detail-body .kv{margin-top:10px}
 .detail-body p{color:var(--muted);font-size:14.5px;line-height:1.6;margin:8px 0}
 .detail-body p b{color:var(--text)}
+
+/* ---------- visão geral 28/12: acabamento ---------- */
+.field input,.search,.qfield input,.qfield select,.qfield textarea,.color-row input,.color-row select{border-color:#8a5a60}
+button:focus-visible,a:focus-visible,summary:focus-visible,.item.tappable:focus-visible{outline:2px solid var(--accent-light);outline-offset:2px}
+.item.tappable:focus-visible{border-color:var(--line-strong)}
+.chip{padding:6px 11px}
+button.chip::after{inset:-8px -4px}
+.quiet-btn{min-width:44px}
+#toast-close{min-width:44px}
+.strip3 .k{font-size:11px}
+.ring .cap{font-size:10px}
+.bar{background:var(--line-strong)}
+.hero.stack{flex-direction:column;align-items:flex-start}
+.sheet .dialog-btns{position:sticky;bottom:0;background:var(--panel);padding:10px 0 2px;z-index:2}
+.tap-cell .k{padding-right:30px}
+.strip3 .tap-cell .k{padding-right:24px}
+.data-warn{background:#362712;border:1px solid #6b3a14;color:var(--amber);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:13.5px;font-weight:650}
+.search-empty{margin-top:10px}
+@media (max-width:899px){.strip3 .k{font-size:11px;letter-spacing:.04em}}
 </style>
 </head>
 <body>
@@ -809,7 +828,8 @@ button.chip:hover,button.chip:active{filter:brightness(1.25)}
    sem login, nenhuma tabela devolve dado. Nunca coloque chave secret aqui. */
 const SUPABASE_URL = "https://exbtwvepynzsqijmouvy.supabase.co";
 const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_gCYZk9mOU9V_CxoN2EWH8A_o9rMzAox";
-const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+const db = window.supabase
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY) : null;
 
 const TABLES = [
   "catalog_products","orders","filaments","materials","missions",
@@ -872,14 +892,37 @@ function fmtDate(v){
 }
 function fmtHours(h){
   if (num(h) === null || h <= 0) return "";
-  if (h < 1) return Math.round(h*60) + " min";
-  const whole = Math.floor(h), min = Math.round((h-whole)*60);
+  const totalMin = Math.round(h*60);
+  if (totalMin < 60) return totalMin + " min";
+  const whole = Math.floor(totalMin/60), min = totalMin % 60;
   return min ? `${whole}h${String(min).padStart(2,"0")}` : `${whole}h`;
+}
+const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+const fmtPct = (v) => num(v) === null ? "" :
+  v.toLocaleString("pt-BR",{maximumFractionDigits:2}) + "%";
+/* valor interno cru nunca vai para a tela: vira palavras */
+const humanize = (v) => has(v) ? String(v).replace(/_/g," ").toLowerCase() : "";
+/* falta da parte do Jean numa venda: preço − comissão − recebido.
+   Uma conta só, usada em Pedidos, Vendas, Recebi e Início. */
+const saleFalta = (x) => {
+  const gross = x._source_key === "legacy.sales" ? x.grossCents : x.amountCents;
+  if (!num(gross) || !num(x.receivedCents)) return 0;
+  return Math.max(gross - (x.commissionCents||0) - x.receivedCents, 0);
+};
+/* dias sem vender derivados da última venda/envio, nunca número congelado */
+function daysStale(c){
+  const ref = c.lastSaleOn || c.lastSentOn;
+  if (ref){
+    const d = new Date(String(ref).slice(0,10) + "T12:00:00");
+    if (!isNaN(d)) return Math.max(0, Math.floor((Date.now() - d.getTime()) / 86400000));
+  }
+  return c.daysWithoutSale || 0;
 }
 const fmtGrams = (g) => num(g) === null ? "" :
   (g >= 1000 ? (g/1000).toLocaleString("pt-BR",{maximumFractionDigits:2}) + " kg"
              : Math.round(g).toLocaleString("pt-BR") + " g");
 const joinBits = (bits) => bits.filter(has).join(" · ");
+const normText = (s) => String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
 
 /* status interno -> português de balcão */
 const STATUS = {
@@ -920,7 +963,7 @@ function item({title, sku, money, moneySub, sub, chips, details, search, go, goL
   if (has(sub) && String(sub).length > 170){
     const sentences = splitSentences(sub);
     details = [...(details || []), ["Detalhe completo", sub]];
-    sub = sentences[0] || String(sub).slice(0, 170);
+    sub = sentences[0] || String(sub).slice(0, 170).trimEnd() + "…";
   }
   const det = details && details.length ? `
     <details class="more"><summary>mostrar mais detalhes</summary>
@@ -935,7 +978,7 @@ function item({title, sku, money, moneySub, sub, chips, details, search, go, goL
     : ` class="item"`;
   const hint = tappable
     ? `<div class="go-hint">${esc(goLabel || "ver detalhe")} <span aria-hidden="true">›</span></div>` : "";
-  return `<div${attrs} data-search="${esc((search || title || "").toLowerCase())}">
+  return `<div${attrs} data-search="${esc(normText(search || title || ""))}">
     <div class="top">
       <div><span class="t">${esc(title)}</span>${chips||""}
         ${sku ? `<div class="sku">${esc(sku)}</div>` : ""}</div>
@@ -1048,6 +1091,9 @@ const HELP = {
   meta:["Anel da meta","Quanto do vendido já cobre a meta do mês. A meta do mês é o salário do CLT que a loja precisa substituir; a meta grande é o objetivo de longo prazo. O anel enche conforme você vende."],
   desgaste:["Reserva de desgaste","Uma caixinha separada do lucro: a cada venda recebida, uma parte entra aqui para pagar manutenção e, um dia, a troca da impressora. Não é gasto ainda — o dinheiro continua seu, só está guardado para a máquina."],
   perdas:["Reserva de perdas","Uma caixinha separada do lucro para cobrir impressão que falha e peça perdida. A cada venda recebida, uma parte entra aqui; quando uma perda acontece de verdade, sai daqui em vez de furar o caixa."],
+  paradoPecas:["Dinheiro parado em peças","Quanto custou produzir as peças prontas que ainda não venderam, pelo custo de cada uma. É dinheiro dormindo: só volta quando a peça vende. Toque para ver as peças."],
+  paradoFilamento:["Dinheiro parado em filamento","Quanto vale o filamento guardado nas bobinas, pelo preço pago. Vira peça — e depois venda — conforme você imprime. Toque para ver as bobinas."],
+  parametros:["Parâmetros de custo","Os números que formam o custo de cada peça: energia, manutenção, desgaste da impressora, sua hora de montagem, imposto e margem. Se um deles estiver errado, todo preço calculado a partir dele erra junto."],
   prateleira:["Em prateleira","Valor somado das peças expostas na loja parceira, pelo preço de prateleira. Só vira dinheiro quando vender — e aí a loja fica com a comissão combinada."],
   "chip:atenção":["Atenção","Isto pede uma atitude sua: dinheiro a receber ou a pagar, filamento acabando ou peça parada. Toque no cartão para ver o detalhe e o que fazer."],
   "chip:falta receber":["Falta receber","A venda aconteceu, mas ainda falta entrar uma parte do dinheiro."],
@@ -1106,10 +1152,26 @@ const STAT_HELP = {
 const helpBtn = (key, label) =>
   `<button type="button" class="help-btn" data-help="${esc(key)}" aria-label="O que é ${esc(label||key)}?">?</button>`;
 
+function syncHash(){
+  const h = "#" + current.section + "/" + current.subtab;
+  if (location.hash !== h) history.pushState(null, "", h);
+}
 function goTo(section, subtab){
   current = { section, subtab: subtab || 0 };
-  renderNav(); render(); window.scrollTo(0,0);
+  syncHash(); renderNav(); render(); window.scrollTo(0,0);
 }
+function readHash(){
+  const m = location.hash.match(/^#([a-z]+)\/(\d+)$/);
+  if (!m) return false;
+  const sec = sectionById(m[1]);
+  if (!sec) return false;
+  current = { section:m[1],
+    subtab: Math.min(+m[2], Math.max(sec.subtabs.length - 1, 0)) };
+  return true;
+}
+window.addEventListener("popstate", () => {
+  if (readHash() && DATA){ renderNav(); render(); }
+});
 const detailDialog = () => $("#detail-dialog");
 function openDetail(title, bodyHtml, actions){
   const acts = (actions || []).map((a,i) =>
@@ -1174,11 +1236,34 @@ function searchBox(placeholder){
     aria-label="${esc(placeholder)}" oninput="filterList(this)">`;
 }
 window.filterList = function(input){
-  const q = input.value.trim().toLowerCase();
+  const q = normText(input.value.trim());
   const main = input.closest("main");
+  let visibleTotal = 0;
   main.querySelectorAll(".item,.mission-row").forEach(el => {
-    el.style.display = (!q || (el.dataset.search||"").includes(q)) ? "" : "none";
+    const show = !q || (el.dataset.search||"").includes(q);
+    el.style.display = show ? "" : "none";
+    if (show) visibleTotal++;
   });
+  /* título de grupo sem item visível some junto; busca vazia avisa */
+  main.querySelectorAll("h3.group").forEach(h => {
+    let el = h.nextElementSibling, any = false;
+    while (el && el.tagName !== "H3"){
+      if (el.querySelector && [...el.querySelectorAll(".item,.mission-row")]
+          .some(x => x.style.display !== "none")) any = true;
+      el = el.nextElementSibling;
+    }
+    h.style.display = (!q || any) ? "" : "none";
+  });
+  let empty = main.querySelector(".search-empty");
+  if (q && !visibleTotal){
+    if (!empty){
+      empty = document.createElement("div");
+      empty.className = "empty search-empty";
+      empty.innerHTML = "<strong>Nada encontrado</strong>Confira a grafia ou tente parte do nome.";
+      input.after(empty);
+    }
+    empty.style.display = "";
+  } else if (empty) empty.style.display = "none";
   /* a alvenaria encolhe junto com o filtro: poucos resultados não
      ficam presos numa coluna estreita com vazio do lado */
   main.querySelectorAll(".list").forEach(el => {
@@ -1189,11 +1274,17 @@ window.filterList = function(input){
 
 /* ---------- carga dos dados ---------- */
 async function fetchTable(table){
-  const { data, error } = await db.from(table).select("*")
-    .order("created_at", { ascending:true }).limit(2000);
-  if (error) throw error;
-  return (data || []).map(r => ({ ...(r.data || {}), _row_id: r.id }));
+  const rows = [];
+  for (let from = 0; ; from += 1000){
+    const { data, error } = await db.from(table).select("*")
+      .order("created_at", { ascending:true }).range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows.map(r => ({ ...(r.data || {}), _row_id: r.id }));
 }
+let dataPartialError = null;
 async function loadData(){
   DATA = {}; dataError = null;
   const results = await Promise.allSettled(TABLES.map(fetchTable));
@@ -1203,6 +1294,12 @@ async function loadData(){
     else DATA[t] = [];
   });
   if (!okCount) dataError = "Não consegui ler os dados. Confira a conexão e recarregue a página.";
+  else if (okCount < TABLES.length){
+    const failed = TABLES.filter((t,i) => results[i].status !== "fulfilled")
+      .map(t => (TABLE_LABEL[t] || "registros").toLowerCase());
+    dataPartialError = "Não consegui ler: " + failed.join(", ") +
+      ". Os números podem estar incompletos — recarregue antes de registrar qualquer coisa.";
+  } else dataPartialError = null;
   /* panel_records agrupado pela chave de origem */
   DATA.panel = {};
   for (const r of DATA.panel_records){
@@ -1220,11 +1317,17 @@ const hasAnyData = () => DATA && TABLES.some(t => DATA[t].length);
 
 /* ---------- autenticação ---------- */
 async function refreshSession(){
+  if (!db){
+    $("#login-msg").textContent =
+      "A conexão com o banco não carregou. Confira a internet e recarregue a página.";
+    return;
+  }
   const { data } = await db.auth.getSession();
   const session = data.session;
   $("#login").style.display = session ? "none" : "flex";
   $("#app").style.display = session ? "block" : "none";
   if (session && !DATA){
+    readHash();
     renderNav();
     $("#main").innerHTML = `<div class="loading"><span class="seal"></span>Carregando a loja…</div>`;
     await loadData();
@@ -1242,15 +1345,23 @@ $("#login-form").addEventListener("submit", async (e) => {
     password: $("#password").value,
   });
   btn.disabled = false;
-  if (error) msg.textContent = "Não entrou: confira e-mail e senha.";
+  if (error){
+    const m = String(error.message || "").toLowerCase();
+    msg.textContent = m.includes("invalid") || m.includes("credentials")
+      ? "Não entrou: e-mail ou senha não conferem."
+      : m.includes("rate") || m.includes("too many")
+        ? "Muitas tentativas seguidas. Espere um minuto e tente de novo."
+        : "Não entrou: confira a conexão e tente de novo.";
+  }
   else { msg.textContent = ""; $("#password").value = ""; refreshSession(); }
 });
 $("#logout-btn").addEventListener("click", async () => {
+  if (!confirm("Sair do site? Você vai precisar entrar de novo com e-mail e senha.")) return;
   await db.auth.signOut();
   DATA = null;
   refreshSession();
 });
-db.auth.onAuthStateChange(() => refreshSession());
+if (db) db.auth.onAuthStateChange(() => refreshSession());
 
 /* ---------- navegação ---------- */
 function sectionById(id){
@@ -1264,24 +1375,21 @@ function renderNav(){
     `<button data-id="${s.id}" class="${activeTop===s.id?"active":""}"
        aria-current="${activeTop===s.id?"page":"false"}">
        <span class="ic" aria-hidden="true">${s.icon}</span>${esc(s.label)}
-       ${s.id==="pedidos" && pending ? `<span class="badge">${pending}</span>` : ""}
+       ${s.id==="pedidos" && pending ? `<span class="badge" aria-label="${plural(pending,"pendência","pendências")}">${pending}</span>` : ""}
      </button>`).join("");
   $("#nav").querySelectorAll("button").forEach(b =>
-    b.addEventListener("click", () => {
-      current = { section:b.dataset.id, subtab:0 };
-      renderNav(); render(); window.scrollTo(0,0);
-    }));
+    b.addEventListener("click", () => goTo(b.dataset.id, 0)));
 }
 function header(section, lede){
   const tabs = section.subtabs.length ? `<div class="subtabs" role="tablist">` +
     section.subtabs.map((t,i) =>
-      `<button class="subtab ${i===current.subtab?"active":""}" data-i="${i}">${esc(t)}</button>`
+      `<button class="subtab ${i===current.subtab?"active":""}" data-i="${i}" role="tab" aria-selected="${i===current.subtab}">${esc(t)}</button>`
     ).join("") + `</div>` : "";
   return `<div class="eyebrow">O Clérigo · Gestão 3D</div><h2>${esc(section.label)}</h2>${lede?`<p class="lede">${esc(lede)}</p>`:""}${tabs}`;
 }
 function bindSubtabs(main){
   main.querySelectorAll(".subtab").forEach(b =>
-    b.addEventListener("click", () => { current.subtab = +b.dataset.i; render(); }));
+    b.addEventListener("click", () => { current.subtab = +b.dataset.i; syncHash(); render(); }));
   const active = main.querySelector(".subtab.active");
   if (active) active.scrollIntoView({block:"nearest", inline:"nearest"});
 }
@@ -1309,7 +1417,10 @@ function openResolve(i){
               orderTitle:o.title, amountCents:o.amountCents, from:o.client })},
            {label:"Ver em Pedidos → Receber e pagar", ghost:true,
               run:() => goTo("pedidos",1)}]
-        : [{label:"Ver em Pedidos → Receber e pagar",
+        : [{label:"Registrar pagamento", run:() => formGastei({
+              desc:o.title, amountCents:o.amountCents, cat:"outro",
+              payOrderTitle:o.title })},
+           {label:"Ver em Pedidos → Receber e pagar", ghost:true,
               run:() => goTo("pedidos",1)}]);
   } else if (x.kind === "filamento"){
     const f = x.filament;
@@ -1324,8 +1435,8 @@ function openResolve(i){
   } else if (x.kind === "parada"){
     const c = x.consignment, loja = storeName(c.storeId);
     openDetail(`${c.product} parado na ${loja}`,
-      `<p>Está há <b>${c.daysWithoutSale} dias</b> na prateleira sem vender. Na próxima visita, confira a posição e o banner — ou troque a peça por outra que gira.</p>` +
-      kv([["Loja", loja], ["Na prateleira", c.shelfQty + " peça(s)"],
+      `<p>Está há <b>${plural(daysStale(c),"dia","dias")}</b> na prateleira sem vender. Na próxima visita, confira a posição e o banner — ou troque a peça por outra que gira.</p>` +
+      kv([["Loja", loja], ["Na prateleira", plural(c.shelfQty||0,"peça","peças")],
         ["Preço", brlC(c.unitPriceCents)],
         ["Última venda", fmtDate(c.lastSaleOn)],
         ["Último envio", fmtDate(c.lastSentOn)]]),
@@ -1333,11 +1444,11 @@ function openResolve(i){
        {label:"Ver a prateleira em Plano → Lojas", ghost:true, run:() => goTo("plano",1)}]);
   } else if (x.kind === "sugestoes"){
     openDetail("Sugestões esperando decisão",
-      `<p>${x.count} sugestão(ões) de produto por nicho aguardando você aprovar, arquivar ou negar. Sugestão parada não vira peça — decidir leva segundos.</p>`,
+      `<p>${plural(x.count,"sugestão","sugestões")} de produto por nicho aguardando sua decisão em Plano → Estratégias. Sugestão parada não vira peça.</p>`,
       [{label:"Decidir em Plano → Estratégias", run:() => goTo("plano",5)}]);
   } else if (x.kind === "pedidos"){
     openDetail("Pedidos em aberto",
-      `<p>${x.count} pedido(s) ainda em andamento. Abra a lista para ver cliente, prazo e o próximo passo de cada um.</p>`,
+      `<p>${plural(x.count,"pedido","pedidos")} ainda em andamento. Abra a lista para ver cliente, prazo e o próximo passo de cada um.</p>`,
       [{label:"Ver Pedidos → Abertos", run:() => goTo("pedidos",0)}]);
   }
 }
@@ -1351,7 +1462,7 @@ function viewInicio(){
   const payable = orders.filter(o => o.status === "a_pagar");
   const lowFilament = DATA.filaments.filter(f => f.status === "acabando");
   const newSuggestions = panelList("nicheSuggestions").filter(x => x.status === "nova");
-  const stale = DATA.live_consignments.filter(c => (c.daysWithoutSale||0) >= 14 && c.shelfQty > 0);
+  const stale = DATA.live_consignments.filter(c => daysStale(c) >= 14 && c.shelfQty > 0);
   const mainMission = DATA.missions.find(m => !m.done);
 
   const resolve = [];
@@ -1363,12 +1474,12 @@ function viewInicio(){
     t:`Filamento ${f.color} acabando`, s:`restam ${fmtGrams(f.grams)}`, hot:true});
   for (const c of stale) resolve.push({kind:"parada", consignment:c,
     t:`${c.product} parado na ${storeName(c.storeId)}`,
-    s:`${c.daysWithoutSale} dias sem vender · ${c.shelfQty} na prateleira`});
+    s:`${plural(daysStale(c),"dia","dias")} sem vender · ${c.shelfQty} na prateleira`});
   if (newSuggestions.length) resolve.push({kind:"sugestoes", count:newSuggestions.length,
-    t:`${newSuggestions.length} sugestão(ões) de nicho esperando decisão`,
+    t:`${plural(newSuggestions.length,"sugestão","sugestões")} de nicho esperando decisão`,
     s:"em Plano da loja → Estratégias"});
   if (openOrders.length) resolve.push({kind:"pedidos", count:openOrders.length,
-    t:`${openOrders.length} pedido(s) em aberto`, s:"em Pedidos → Abertos"});
+    t:`${plural(openOrders.length,"pedido","pedidos")} em aberto`, s:"em Pedidos → Abertos"});
   RESOLVE_ITEMS = resolve;
 
   /* lojas resumidas */
@@ -1380,10 +1491,12 @@ function viewInicio(){
     byStore[k].value += c.shelfValueCents || 0;
     if (c.shelfQty > 0) byStore[k].pieces.push(`${c.product} (${brlC(c.unitPriceCents)})`);
   }
-  const storeItems = Object.entries(byStore).map(([name, v]) => item({
-    title:name, money:brlC(v.value), moneySub:"em prateleira",
-    go:"plano:1", goLabel:"ver a prateleira",
-    sub:`${v.qty} peça(s): ${v.pieces.join(" · ")}` }));
+  const storeItems = Object.entries(byStore)
+    .filter(([, v]) => v.qty > 0)
+    .map(([name, v]) => item({
+      title:name, money:brlC(v.value), moneySub:"em prateleira",
+      go:"plano:1", goLabel:"ver a prateleira",
+      sub:`${plural(v.qty,"peça","peças")}: ${v.pieces.join(" · ")}` }));
 
   const r = DATA.reserves;
   const caixinhas = r ? `<div class="caixinhas">
@@ -1399,15 +1512,25 @@ function viewInicio(){
         ${helpBtn("perdas","reserva de perdas")}</div>
     </div>` : "";
 
-  const goalPct = s.monthlyGoalCents ? Math.min(100, Math.round((s.grossSoldCents||0) / s.monthlyGoalCents * 100)) : 0;
+  /* anel = vendido DESTE mês contra a meta do mês (acumulado é outro número) */
+  const monthKey = todayISO().slice(0,7);
+  const monthSales = DATA.finance_entries.filter(x =>
+    ["sales","legacy.sales"].includes(x._source_key) &&
+    String(x.soldOn||"").slice(0,7) === monthKey);
+  const monthSoldCents = monthSales.reduce((a,x) =>
+    a + (x._source_key === "legacy.sales" ? (x.grossCents||0) : (x.amountCents||0)), 0);
+  const hasMonthData = DATA.finance_entries.some(x =>
+    ["sales","legacy.sales"].includes(x._source_key) && x.soldOn);
+  const goalBase = hasMonthData ? monthSoldCents : (s.grossSoldCents||0);
+  const goalPct = s.monthlyGoalCents ? Math.min(100, Math.round(goalBase / s.monthlyGoalCents * 100)) : 0;
   const circ = 2 * Math.PI * 40;
   return `<div class="home-grid"><div class="home-main"><div class="hero">
     <div>
       <div class="k">Missão — sair do CLT</div>
-      <div class="bridge">Vendido até agora, rumo à meta do mês ${helpBtn("vendido","vendido")}</div>
+      <div class="bridge">${hasMonthData ? "Vendido neste mês" : "Vendido até agora"}, rumo à meta do mês ${helpBtn("vendido","vendido")}</div>
       <button type="button" class="tap-main" data-go="lucros:1" aria-label="Ver as vendas">
-        <div class="v">${brlC(s.grossSoldCents)}</div></button>
-      <div class="sub">meta do mês <b>${brlC(s.monthlyGoalCents)}</b> · meta grande <b>${brlC(s.bigGoalCents)}</b></div>
+        <div class="v">${brlC(goalBase)}</div></button>
+      <div class="sub">meta do mês <b>${brlC(s.monthlyGoalCents)}</b> · vendido acumulado <b>${brlC(s.grossSoldCents)}</b> · meta grande <b>${brlC(s.bigGoalCents)}</b></div>
     </div>
     <button type="button" class="ring ring-wrap" data-help="meta"
       aria-label="${goalPct}% da meta do mês. Toque para entender">
@@ -1428,16 +1551,15 @@ function viewInicio(){
     <button data-verb="visitei"><span class="ic">⌂</span>Visitei</button>
   </div>
   <div class="strip3">
-    <div class="tap-cell"><button type="button" class="tap-main" data-go="lucros:1">
-      <div class="k">Vendido</div><div class="v">${brlC(s.grossSoldCents)}</div></button>
-      ${helpBtn("vendido","vendido")}</div>
     <div class="tap-cell"><button type="button" class="tap-main" data-go="historico:1">
       <div class="k">Já recebido</div><div class="v green">${brlC(s.receivedCents)}</div></button>
       ${helpBtn("recebido","já recebido")}</div>
     <div class="tap-cell"><button type="button" class="tap-main" data-go="pedidos:1">
-      <div class="k">A receber</div><div class="v red">${brlC(s.receivableCents)}</div>
-      ${s.payableCents>0?`<div class="s">a pagar ${brlC(s.payableCents)}</div>`:""}</button>
+      <div class="k">A receber</div><div class="v ${s.receivableCents>0?"red":""}">${brlC(s.receivableCents)}</div></button>
       ${helpBtn("receber","a receber")}</div>
+    <div class="tap-cell"><button type="button" class="tap-main" data-go="pedidos:1">
+      <div class="k">A pagar</div><div class="v ${s.payableCents>0?"red":""}">${brlC(s.payableCents)}</div></button>
+      ${helpBtn("pagar","a pagar")}</div>
   </div>
   ${caixinhas}
   </div>
@@ -1458,12 +1580,19 @@ function viewInicio(){
 function orderItem(o){
   const money = num(o.amountCents) && o.amountCents !== 0 ? brlC(o.amountCents)
     : (has(o.amountLabel) ? o.amountLabel : "");
+  /* onde a dívida está, dá para resolver: mesmo detalhe do Início */
+  let resolveIndex;
+  if (["a_receber","a_pagar"].includes(o.status)){
+    resolveIndex = RESOLVE_ITEMS.length;
+    RESOLVE_ITEMS.push({kind:o.status === "a_receber" ? "receber" : "pagar", order:o});
+  }
   return item({
-    title:o.title, chips:statusChip(o.status), money,
+    title:o.title, chips:statusChip(o.status), money, resolveIndex,
+    goLabel:"ver o que fazer",
     sub:joinBits([has(o.client) ? "Cliente: " + o.client : "", o.dueLabel]),
     search:`${o.title} ${o.client||""}`,
     details:[["Tipo", {pedido:"pedido",pendencia:"pendência",consignacao:"consignação",
-      perda:"perda",manutencao:"manutenção"}[o.kind] || o.kind],
+      perda:"perda",manutencao:"manutenção"}[o.kind] || humanize(o.kind)],
       ["Detalhe", o.detail]]
   });
 }
@@ -1473,16 +1602,18 @@ function viewPedidos(section){
   if (tab === "Receber e pagar"){
     const rec = DATA.orders.filter(o => o.status === "a_receber");
     const pay = DATA.orders.filter(o => o.status === "a_pagar");
-    const falta = DATA.finance_entries.filter(x => x._source_key === "sales"
-      && num(x.amountCents) && (x.receivedCents||0) < x.amountCents);
-    body = groupTitle("A receber") +
+    const falta = DATA.finance_entries.filter(x => x._source_key === "sales" && saleFalta(x) > 0);
+    RESOLVE_ITEMS = [];
+    body = groupTitle("A receber" + (rec.length ? " — " + brlC(rec.reduce((a,o)=>a+(o.amountCents||0),0) + falta.reduce((a,x)=>a+saleFalta(x),0)) : "")) +
       (rec.length ? list(rec.map(orderItem))
         : emptyState("Nada a receber","Nenhum cliente devendo no momento.")) +
       (falta.length ? groupTitle("Vendas com parte faltando") + list(falta.map(x => item({
-        title:x.title, money:brlC(x.amountCents - (x.receivedCents||0)), moneySub:"falta receber",
-        sub:joinBits([`vendeu por ${brlC(x.amountCents)}`, `já recebeu ${brlC(x.receivedCents||0)}`,
-          fmtDate(x.soldOn)]) }))) : "") +
-      groupTitle("A pagar") +
+        title:x.title, money:brlC(saleFalta(x)), moneySub:"falta da sua parte",
+        go:"lucros:1", goLabel:"ver a venda",
+        sub:joinBits([`vendeu por ${brlC(x.amountCents)}`,
+          x.commissionCents ? `comissão ${brlC(x.commissionCents)}` : "",
+          `já recebeu ${brlC(x.receivedCents||0)}`, fmtDate(x.soldOn)]) }))) : "") +
+      groupTitle("A pagar" + (pay.length ? " — " + brlC(pay.reduce((a,o)=>a+(o.amountCents||0),0)) : "")) +
       (pay.length ? list(pay.map(orderItem))
         : emptyState("Nada a pagar","Nenhuma conta da loja em aberto."));
   } else {
@@ -1512,7 +1643,7 @@ function productItem(p, priceMode){
   if (num(p.weightGrams)) bits.push(fmtGrams(p.weightGrams) + " de filamento");
   if (num(p.printHours)) bits.push(fmtHours(p.printHours) + " de impressão");
   if (num(p.assemblyMinutes)) bits.push(p.assemblyMinutes + " min de montagem");
-  if (p.keychainLine) bits.push("linha " + p.keychainLine);
+  if (p.keychainLine) bits.push("linha " + humanize(p.keychainLine));
   return item({
     title:p.name, sku:p.sku, money, moneySub,
     chips: p.active === false ? chip("fora de venda") : "",
@@ -1535,7 +1666,7 @@ function viewCatalogo(section){
     return header(section, "Conjuntos prontos ou planejados, com o que falta para fechar.") +
       list(kits.map(k => {
         const comps = (k.components || []).map(c =>
-          `${c.qty}× ${c.label}${c.missingQty ? ` (faltam ${c.missingQty})` : ""}`).join(" · ");
+          `${c.qty||1}× ${c.label||"peça"}${c.missingQty ? ` (faltam ${c.missingQty})` : ""}`).join(" · ");
         return item({ title:k.name, chips:statusChip(k.status),
           money: has(k.priceLabel) ? k.priceLabel : brlC(k.priceCents),
           sub:joinBits([k.destination, k.dueLabel]),
@@ -1554,7 +1685,7 @@ function viewCatalogo(section){
   for (const p of products){
     if (p.category !== lastCat){
       flushProducts();
-      body += groupTitle(p.category || "Outros"); lastCat = p.category;
+      body += groupTitle(has(p.category) ? p.category.charAt(0).toUpperCase() + humanize(p.category).slice(1) : "Outros"); lastCat = p.category;
     }
     groupItems.push(productItem(p, priceMode));
   }
@@ -1582,9 +1713,9 @@ function viewEstoque(section){
       }
       groupItems.push(item({
         title:x.name, sku:x.code, money:`${x.qty} un`,
-        moneySub: x.imperfectQty ? `${x.imperfectQty} imperfeita(s)` : "",
+        moneySub: x.imperfectQty ? plural(x.imperfectQty,"imperfeita","imperfeitas") : "",
         chips: x.imperfectQty ? chip("tem imperfeita","hot") : "",
-        sub:has(x.note) ? x.note : "", search:`${x.name} ${x.code||""}` }));
+        sub:has(x.note) ? x.note : "", search:`${x.name} ${x.code||""} ${x.location||""}` }));
     }
     flushStock();
     const total = stock.reduce((a,x) => a + (x.qty||0), 0);
@@ -1604,8 +1735,8 @@ function viewEstoque(section){
           <div class="top"><div><span class="t">${esc(f.color)}</span>${statusChip(f.status)}</div>
           <div class="money">${fmtGrams(f.grams)}
             ${num(f.centsPerKg)?`<small>${brlC(f.centsPerKg)}/kg</small>`:""}</div></div>
-          ${has(f.note)?`<div class="s">${esc(f.note)}</div>`:""}
-          <div class="bar ${low?"low":""}"><i style="width:${pct}%"></i></div>
+          ${has(f.note)?`<div class="s">${esc(String(f.note).length>170?String(f.note).slice(0,170).trimEnd()+"…":f.note)}</div>`:""}
+          <div class="bar ${low?"low":""}" role="img" aria-label="${esc(fmtGrams(f.grams))} de 1 kg"><i style="width:${pct}%"></i></div><div class="s">${Math.round(pct)}% de 1 kg</div>
         </div>`;
       }));
   }
@@ -1642,10 +1773,10 @@ function viewEstoque(section){
     `<div class="strip" style="grid-template-columns:1fr 1fr">
        <div class="tap-cell"><button type="button" class="tap-main" data-go="estoque:0">
          <div class="k">Em peças prontas</div><div class="v">${brlC(total)}</div></button>
-         ${helpBtn("prateleira","valor em peças")}</div>
+         ${helpBtn("paradoPecas","valor em peças")}</div>
        <div class="tap-cell"><button type="button" class="tap-main" data-go="estoque:1">
          <div class="k">Em filamento</div><div class="v">${brlC(filValue)}</div></button>
-         ${helpBtn("prateleira","valor em filamento")}</div>
+         ${helpBtn("paradoFilamento","valor em filamento")}</div>
      </div>` +
     (rows.length ? groupTitle("Onde está parado") + list(rows.slice(0,30).map(x => item({
         title:x.name, sku:x.code, money:brlC(x.value),
@@ -1668,19 +1799,19 @@ function saleItem(x){
   const legacy = x._source_key === "legacy.sales";
   const gross = legacy ? x.grossCents : x.amountCents;
   const received = legacy ? null : x.receivedCents;
-  const falta = num(gross) && num(received) && received < gross ? gross - received : 0;
+  const falta = saleFalta(x);
   return item({
     title: legacy ? x.product : x.title, sku:x.sku,
-    money:brlC(gross), moneySub: falta ? `falta ${brlC(falta)}` : "",
+    money:brlC(gross), moneySub: falta ? `falta ${brlC(falta)} da sua parte` : "",
     chips: falta ? chip("falta receber","hot") : "",
-    sub:joinBits([fmtDate(x.soldOn), x.channel ? String(x.channel).toLowerCase() : "",
+    sub:joinBits([fmtDate(x.soldOn), x.client ? "cliente: " + x.client : "", humanize(x.channel),
       (x.quantity||1) > 1 ? `${x.quantity} peças` : "",
       num(x.commissionCents) && x.commissionCents ? `comissão ${brlC(x.commissionCents)}` : ""]),
-    search:`${legacy?x.product:x.title} ${x.sku||""}`,
+    search:`${legacy?x.product:x.title} ${x.sku||""} ${x.client||""}`,
     details:[["Custo da peça", brlC(x.costCents)],
       ["Lucro registrado", brlC(x.profitCents)],
       ["Já recebido", num(received) ? brlC(received) : ""],
-      ["Pagamento", x.paymentMethod || x.paymentStatus], ["Nota", x.note]]
+      ["Pagamento", x.paymentMethod || humanize(x.paymentStatus)], ["Nota", x.note]]
   });
 }
 function viewLucros(section){
@@ -1692,7 +1823,7 @@ function viewLucros(section){
     const r = DATA.reserves;
     const loanLeft = (s.loanTotalCents||0) - (s.loanPaidCents||0);
     return header(section, "O dinheiro da loja, sem maquiagem.") + `
-    <div class="hero"><div class="k">Vendido</div><div class="v">${brlC(s.grossSoldCents)}</div>
+    <div class="hero stack"><div class="k">Vendido acumulado</div><div class="v">${brlC(s.grossSoldCents)}</div>
       <div class="sub">recebido ${brlC(s.receivedCents)} · a receber ${brlC(s.receivableCents)} · a pagar ${brlC(s.payableCents)}</div></div>
     <div class="list" style="--visible:7">
       ${item({title:"Gastos registrados", money:brlC(s.expensesTotalCents),
@@ -1719,7 +1850,9 @@ function viewLucros(section){
       (sales.length ? searchBox("Buscar venda…") + list(sales.map(saleItem))
         : emptyState("Nenhuma venda","A primeira venda aparece aqui."));
   }
-  if (tab === "Preços") return viewCatalogo({...section, subtabs:["Produtos","Preços","Kits"]});
+  /* Preços reusa a lista do catálogo mantendo as sub-abas de Lucros:
+     o índice 2 continua sendo "Preços" nos dois lados. */
+  if (tab === "Preços") return viewCatalogo(section);
   /* Parâmetros */
   const p = DATA.calc_params[0];
   if (!p) return header(section) + emptyState("Sem parâmetros",
@@ -1733,11 +1866,12 @@ function viewLucros(section){
     ["Montagem", num(p.assemblyMinutes) ? p.assemblyMinutes + " min por peça" : ""],
     ["Sua hora de trabalho", num(p.laborCentsHour) ? brlC(p.laborCentsHour) + " por hora" : ""],
     ["Embalagem", num(p.packagingCents) ? brlC(p.packagingCents) + " por peça" : ""],
-    ["Imposto", num(p.taxPct) ? p.taxPct + "%" : ""],
-    ["Margem alvo", num(p.targetMarginPct) ? p.targetMarginPct + "%" : ""],
-    ["Comissão de referência", num(p.commissionPct) ? p.commissionPct + "%" : ""],
+    ["Imposto", num(p.taxPct) ? fmtPct(p.taxPct) : ""],
+    ["Margem alvo", num(p.targetMarginPct) ? fmtPct(p.targetMarginPct) : ""],
+    ["Comissão de referência", num(p.commissionPct) ? fmtPct(p.commissionPct) : ""],
   ].filter(r => has(r[1]));
   return header(section, "Os números que formam o custo de cada peça.") +
+    `<p class="lede">O que cada número faz ${helpBtn("parametros","parâmetros de custo")}</p>` +
     list(rows.map(([k,v]) => item({title:k, money:v})));
 }
 
@@ -1776,13 +1910,13 @@ function viewPlano(section){
       body += groupTitle(`${name} — ${brlC(value)} em prateleira`);
       body += list(pieces.map(c => item({
         title:c.product, sku:c.sku, money:brlC(c.unitPriceCents),
-        sub:joinBits([`${c.shelfQty} na prateleira`,
-          c.soldQty ? `${c.soldQty} vendida(s)` : "",
-          c.daysWithoutSale ? `${c.daysWithoutSale} dias sem vender` : "",
+        sub:joinBits([num(c.shelfQty) ? `${c.shelfQty} na prateleira` : "",
+          c.soldQty ? plural(c.soldQty,"vendida","vendidas") : "",
+          c.shelfQty > 0 && daysStale(c) ? `${plural(daysStale(c),"dia","dias")} sem vender` : "",
           c.receivableCents ? `a receber ${brlC(c.receivableCents)}` : ""]),
-        chips: c.daysWithoutSale >= 14 && c.shelfQty > 0 ? chip("parada","hot") : "",
-        details:[["Enviadas", c.sentQty], ["Devolvidas", c.returnedQty],
-          ["Avariadas", c.damagedQty], ["Custo da peça", brlC(c.unitCostCents)],
+        chips: daysStale(c) >= 14 && c.shelfQty > 0 ? chip("parada","hot") : "",
+        details:[["Enviadas", num(c.sentQty) ? c.sentQty : ""], ["Devolvidas", num(c.returnedQty) ? c.returnedQty : ""],
+          ["Avariadas", num(c.damagedQty) ? c.damagedQty : ""], ["Custo da peça", brlC(c.unitCostCents)],
           ["Último envio", fmtDate(c.lastSentOn)], ["Última venda", fmtDate(c.lastSaleOn)],
           ["Nota", c.note]] })));
     }
@@ -1790,7 +1924,7 @@ function viewPlano(section){
       body += groupTitle("Lojas cadastradas");
       body += list(stores.map(st => item({ title:st.name, chips:statusChip(st.status),
         sub:joinBits([st.niche, st.city,
-          num(st.commissionPct) ? `comissão ${st.commissionPct}%` : "",
+          num(st.commissionPct) ? `comissão ${fmtPct(st.commissionPct)}` : "",
           st.nextVisitOn ? "próxima visita " + fmtDate(st.nextVisitOn) : ""]) })));
     }
     return header(section, "O que está em cada prateleira e quanto vale.") +
@@ -1802,7 +1936,7 @@ function viewPlano(section){
     const order = {imprimindo:0, na_fila:1, aguardando_dados:2, concluido:3};
     const rows = [...queue].sort((a,b) => (order[a.status]??9) - (order[b.status]??9));
     return header(section, cap
-      ? `Capacidade de ${cap.weeklyCapacityHours}h por semana · ${cap.openItems} item(ns) em aberto.`
+      ? `Capacidade de ${cap.weeklyCapacityHours ?? "—"}h por semana · ${plural(cap.openItems||0,"item","itens")} em aberto.`
       : "A fila da impressora.") +
       (rows.length ? list(rows.map(q => item({
         title:q.title, sku:q.sku, chips:statusChip(q.status),
@@ -1838,7 +1972,7 @@ function viewPlano(section){
       ${s ? item({title:"Empréstimo da impressora", money:brlC(loanLeft), moneySub:"falta devolver",
         sub:`de ${brlC(s.loanTotalCents)} · já devolvidos ${brlC(s.loanPaidCents)}`}) : ""}
       ${rule ? item({title:"Regra de devolução",
-        sub:`${rule.amortizePct}% do caixa livre volta para você, mantendo ${brlC(rule.reserveMinCents)} de reserva na loja`}) : ""}
+        sub:joinBits([num(rule.amortizePct) ? `${fmtPct(rule.amortizePct)} do caixa livre volta para você` : "", num(rule.reserveMinCents) ? `mantendo ${brlC(rule.reserveMinCents)} de reserva na loja` : ""])}) : ""}
     </div>` + groupTitle("Devoluções feitas") +
       (amort.length ? list(amort.map(a => item({
           title:a.title || "Devolução", money:brlC(a.amountCents),
@@ -1880,7 +2014,7 @@ function viewHistorico(section){
   if (tab === "Financeiro"){
     const entries = DATA.finance_entries.filter(x => x._source_key === "legacy.finance")
       .sort((a,b) => String(b.entryOn||"").localeCompare(String(a.entryOn||"")));
-    const expenses = DATA.expenses;
+    const expenses = [...DATA.expenses].sort((a,b) => String(b.spentOn||"").localeCompare(String(a.spentOn||"")));
     const receipts = DATA.finance_entries.filter(x => x._source_key === "receipts")
       .sort((a,b) => String(b.soldOn||"").localeCompare(String(a.soldOn||"")));
     let body = "";
@@ -1889,14 +2023,14 @@ function viewHistorico(section){
       sub:joinBits([fmtDate(e.soldOn), e.note]) })));
     if (expenses.length) body += groupTitle("Gastos recentes") + list(expenses.map(e => item({
       title:e.title, money:"− " + brlC(e.amountCents),
-      sub:joinBits([fmtDate(e.spentOn), e.category, e.note]) })));
+      sub:joinBits([fmtDate(e.spentOn), humanize(e.category), e.note]) })));
     body += groupTitle("Movimentos do sistema anterior");
     body += entries.length ? list(entries.map(e => item({
       title:e.description,
       money:(e.kind === "SAÍDA" ? "− " : "+ ") + brlC(e.amountCents),
       chips:statusChip(e.status),
       sub:joinBits([fmtDate(e.entryOn),
-        has(e.category) ? e.category.toLowerCase() : "", e.paymentMethod]),
+        humanize(e.category), e.paymentMethod]),
       search:String(e.description||"") })))
       : emptyState("Sem movimentos","Entradas e saídas antigas aparecem aqui.");
     return header(section, "Entradas e saídas, inclusive do sistema anterior.") + body;
@@ -1915,7 +2049,7 @@ function viewHistorico(section){
         sub:joinBits([fmtDate(p.printedOn), fmtGrams(p.weightGrams),
           fmtHours(p.printHours), p.pieces > 1 ? `${p.pieces} peças` : ""]),
         search:`${p.products||""} ${p.code||""}`,
-        details:[["Tipo", has(p.kind) ? p.kind.toLowerCase() : ""],
+        details:[["Tipo", humanize(p.kind)],
           ["Preço", brlC(p.priceCents)], ["Lucro", brlC(p.profitCents)],
           ["Detalhe", p.detail]] })));
   }
@@ -1925,13 +2059,13 @@ function viewHistorico(section){
     let body = "";
     if (moves.length) body += groupTitle("Movimentos nas lojas atuais") + list(moves.map(m => item({
       title:statusLabel(m.kind) || "Movimento", money:brlC(m.grossCents),
-      sub:joinBits([fmtDate(m.occurredOn), m.qty ? `${m.qty} peça(s)` : "",
+      sub:joinBits([fmtDate(m.occurredOn), m.qty ? plural(m.qty,"peça","peças") : "",
         num(m.unitPriceCents) ? brlC(m.unitPriceCents) + " cada" : "", m.note]) })));
     if (old.length){
       body += groupTitle("Consignações do sistema anterior");
       body += list(old.map(c => item({ title:c.product, sku:c.sku,
         money:brlC(c.grossCents), moneySub:"vendido",
-        sub:joinBits([c.storeName, `${c.sentQty} enviadas · ${c.soldQty} vendidas`,
+        sub:joinBits([c.storeName, num(c.sentQty) || num(c.soldQty) ? `${c.sentQty||0} enviadas · ${c.soldQty||0} vendidas` : "",
           c.receivableCents ? `a receber ${brlC(c.receivableCents)}` : "",
           c.lastSaleOn ? "última venda " + fmtDate(c.lastSaleOn) : ""]),
         search:`${c.product} ${c.storeName||""}` })));
@@ -1943,8 +2077,7 @@ function viewHistorico(section){
   return header(section, "Guarde uma cópia de tudo de vez em quando.") + `
   <div class="list" style="--visible:2">
     <div class="item"><div class="t">Guardar uma cópia</div>
-      <div class="s">Baixa um arquivo com todos os dados da loja. O plano gratuito
-      não faz cópia automática — faça isso toda semana.</div>
+      <div class="s">Baixa um arquivo com todos os dados da loja, para guardar fora daqui. O plano gratuito não faz cópia automática — faça isso toda semana. Atenção: esta cópia é para restauração manual; o botão Importar lê o arquivo do painel, não este.</div>
       <p><button class="btn" id="backup-btn-2">Baixar cópia dos dados</button></p></div>
     <div class="item"><div class="t">Trazer dados do painel</div>
       <div class="s">Importa o arquivo de dados do painel. Importar de novo
@@ -1976,14 +2109,12 @@ function render(){
     case "historico": html = viewHistorico(section); break;
     default: html = viewInicio();
   }
-  main.innerHTML = html;
+  main.innerHTML = (dataPartialError
+    ? `<div class="data-warn" role="alert">⚠ ${esc(dataPartialError)}</div>` : "") + html;
   bindSubtabs(main);
   bindInteractive(main);
   main.querySelectorAll(".menu-item").forEach(b =>
-    b.addEventListener("click", () => {
-      current = { section:b.dataset.id, subtab:0 };
-      renderNav(); render(); window.scrollTo(0,0);
-    }));
+    b.addEventListener("click", () => goTo(b.dataset.id, 0)));
   main.querySelectorAll("[data-verb]").forEach(b =>
     b.addEventListener("click", () => QUICK_FORMS[b.dataset.verb]()));
   const b2 = $("#backup-btn-2"); if (b2) b2.addEventListener("click", exportBackup);
@@ -2081,9 +2212,9 @@ $("#import-file").addEventListener("change", async (e) => {
   if (!file) return;
   let panel;
   try { panel = JSON.parse(await file.text()); }
-  catch(err){ alert("Este arquivo não dá para ler. Confira se é o arquivo de dados do painel."); return; }
+  catch(err){ showToast("Este arquivo não dá para ler. Confira se é o arquivo de dados do painel.", false); return; }
   if (!panel || typeof panel !== "object" || !panel.summary){
-    alert("Este arquivo não parece ser os dados do painel.");
+    showToast("Este arquivo não parece ser os dados do painel. Se for a cópia baixada daqui, ela serve para restauração manual — o Importar lê o arquivo do painel.", false);
     return;
   }
   pendingImport = buildImportPlan(panel);
@@ -2092,13 +2223,19 @@ $("#import-file").addEventListener("change", async (e) => {
     .map(t => `<tr><td>${esc(TABLE_LABEL[t] || "Outros registros")}</td><td>${pendingImport[t].length}</td></tr>`).join("");
   const totals = importTotals(panel)
     .map(([k, v]) => `<tr><td>${esc(k)}</td><td>${esc(v)}</td></tr>`).join("");
+  const siteRecords = DATA ? TABLES.reduce((a,t) =>
+    a + DATA[t].filter(r => !r._import_source).length, 0) : 0;
+  const cur = DATA && DATA.summary;
   $("#import-preview").innerHTML =
     `<p>Confira os números antes de confirmar. São ${total} registros.
-     Importar de novo substitui esta importação, sem duplicar.</p>
+     Importar de novo substitui esta importação, sem duplicar.</p>` +
+    (cur ? `<p>Hoje no site: vendido ${brlC(cur.grossSoldCents)} · recebido ${brlC(cur.receivedCents)} · a receber ${brlC(cur.receivableCents)}.</p>` : "") +
+    (siteRecords ? `<p><b>Atenção:</b> há ${plural(siteRecords,"registro","registros")} criados aqui no site (venda, gasto, impressão…). Eles <b>não</b> são apagados pela importação, mas os totais voltam aos do arquivo — se o arquivo já contém esses registros, eles podem aparecer duplicados na lista. Só confirme se o arquivo é o retrato mais novo da loja.</p>` : "") + `
      <table><tr><th>Números do arquivo</th><th></th></tr>${totals}</table>
      <table><tr><th>O que vem</th><th>Registros</th></tr>${rows}</table>`;
   $("#import-progress").textContent = "";
   $("#import-confirm").disabled = false;
+  $("#import-confirm").textContent = "Confirmar importação";
   $("#import-dialog").showModal();
 });
 $("#import-cancel").addEventListener("click", () => $("#import-dialog").close());
@@ -2110,7 +2247,6 @@ $("#import-confirm").addEventListener("click", async () => {
   let failures = 0;
   for (const table of TABLES){
     const rows = pendingImport[table];
-    if (!rows.length) continue;
     const label = TABLE_LABEL[table] || "Outros registros";
     prog.textContent = lines.join("\n") + `\nTrazendo ${label.toLowerCase()}…`;
     try {
@@ -2121,7 +2257,7 @@ $("#import-confirm").addEventListener("click", async () => {
         const ins = await db.from(table).insert(rows.slice(i, i + 100));
         if (ins.error) throw ins.error;
       }
-      lines.push(`✓ ${label}: ${rows.length}`);
+      lines.push(rows.length ? `✓ ${label}: ${rows.length}` : `✓ ${label}: limpo (arquivo veio vazio)`);
     } catch(err){
       failures++;
       lines.push(`✗ ${label}: não consegui trazer. Tente importar de novo.`);
@@ -2133,25 +2269,41 @@ $("#import-confirm").addEventListener("click", async () => {
     : "Pronto. Feche e confira a tela inicial.");
   prog.textContent = lines.join("\n");
   btn.disabled = false;
-  pendingImport = null;
+  if (!failures) pendingImport = null;
+  else btn.textContent = "Tentar de novo";
   DATA = null;
   await loadData();
   render();
 });
 
 /* ---------- cópia dos dados ---------- */
+async function fetchTableRaw(table){
+  const rows = [];
+  for (let from = 0; ; from += 1000){
+    const { data, error } = await db.from(table).select("*")
+      .order("created_at", { ascending:true }).range(from, from + 999);
+    if (error) throw error;
+    rows.push(...(data || []));
+    if (!data || data.length < 1000) break;
+  }
+  return rows;
+}
 async function exportBackup(){
   const btn = $("#backup-btn");
   const old = btn.textContent;
   btn.disabled = true; btn.textContent = "Guardando…";
-  const dump = { exported_at: new Date().toISOString(), tables:{} };
+  const dump = { exported_at: new Date().toISOString(),
+    note:"Cópia dos dados do site O Clérigo. Restauração manual: o botão Importar lê o arquivo do painel, não este.",
+    tables:{} };
   for (const t of TABLES){
     try {
-      const { data, error } = await db.from(t).select("*")
-        .order("created_at", { ascending:true }).limit(2000);
-      if (error) throw error;
-      dump.tables[t] = data || [];
-    } catch(e){ dump.tables[t] = { error: "não consegui ler" }; }
+      dump.tables[t] = await fetchTableRaw(t);
+    } catch(e){
+      btn.disabled = false; btn.textContent = old;
+      showToast("Não consegui ler tudo (" + (TABLE_LABEL[t]||"registros").toLowerCase() +
+        "). Cópia cancelada para não guardar arquivo incompleto — confira a conexão e tente de novo.", false);
+      return;
+    }
   }
   const blob = new Blob([JSON.stringify(dump, null, 2)], {type:"application/json"});
   const a = document.createElement("a");
@@ -2180,7 +2332,13 @@ function parseMoney(v){
   if (v === null || v === undefined) return null;
   let s = String(v).trim().replace(/[R$\s]/g,"");
   if (!s) return null;
-  if (s.includes(",")) s = s.replace(/\./g,"").replace(",",".");
+  if (s.includes(",")){
+    const parts = s.split(",");
+    if (parts.length !== 2 || parts[1].length > 2) return null;
+    s = parts[0].replace(/\./g,"") + "." + parts[1];
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)){
+    s = s.replace(/\./g,""); /* 1.234 = mil duzentos e trinta e quatro */
+  }
   const n = Number(s);
   return isFinite(n) && n >= 0 ? Math.round(n*100) : null;
 }
@@ -2202,13 +2360,18 @@ async function execOps(ops){
         op.data._row_id = data.id;
         inverse.unshift({ type:"delete", table:op.table, rowId:data.id });
       } else if (op.type === "update"){
-        const { error } = await db.from(op.table)
-          .update({ data: stripRow(op.after) }).eq("id", op.rowId);
+        const { data, error } = await db.from(op.table)
+          .update({ data: stripRow(op.after) }).eq("id", op.rowId).select("id");
         if (error) throw error;
+        if (!data || !data.length)
+          throw humanError("Esse registro mudou ou sumiu desde que foi criado. Recarregue e confira antes de repetir.");
         inverse.unshift({ type:"update", table:op.table, rowId:op.rowId, after:op.before });
       } else if (op.type === "delete"){
-        const { error } = await db.from(op.table).delete().eq("id", op.rowId);
+        const { data, error } = await db.from(op.table).delete()
+          .eq("id", op.rowId).select("id");
         if (error) throw error;
+        if (!data || !data.length)
+          throw humanError("Esse registro já não estava lá. Recarregue e confira o estado atual.");
       }
     }
   } catch(err){
@@ -2247,7 +2410,8 @@ $("#toast-undo").addEventListener("click", async () => {
     showToast("Desfeito: " + undo.label + ". Nada ficou registrado.", false);
   } catch(err){
     lastUndo = undo;
-    showToast("Não consegui desfazer agora. Confira a conexão e tente de novo.", true);
+    showToast(err && err.human ? err.human :
+      "Não consegui desfazer agora. Confira a conexão e tente de novo.", true);
   }
   $("#toast-undo").disabled = false;
 });
@@ -2296,6 +2460,7 @@ function quickHome(){
   $("#q-cancel").addEventListener("click", () => quickDialog.close());
 }
 $("#fab").addEventListener("click", () => {
+  if (dataPartialError){ showToast("Parte dos dados não carregou. Recarregue a página antes de registrar.", false); return; }
   if (!DATA){ showToast("Ainda carregando a loja. Um instante.", false); return; }
   quickHome();
 });
@@ -2309,7 +2474,14 @@ function formShell(title, lede, inner, saveLabel){
     </div></form>`;
 }
 function bindForm(onSave){
-  $("#q-back").addEventListener("click", quickHome);
+  $("#q-back").addEventListener("click", () => {
+    const dirty = [...$("#quick-body").querySelectorAll("input,textarea")]
+      .some(el => el.type !== "checkbox" && el.value.trim() &&
+        !el.disabled && el.dataset.prefilled !== el.value);
+    if (dirty && !confirm("Voltar sem salvar? O que você digitou neste formulário se perde."))
+      return;
+    quickHome();
+  });
   $("#q-form").addEventListener("submit", async (e) => {
     e.preventDefault();
     const btn = $("#q-save"), err = $("#q-err");
@@ -2319,7 +2491,7 @@ function bindForm(onSave){
       if (done !== false) quickDialog.close();
     } catch(ex){
       err.textContent = ex && ex.human ? ex.human :
-        "Não salvou. Confira a conexão — o que você digitou continua aqui.";
+        "Não deu para confirmar se salvou. Confira a lista antes de salvar de novo, para não duplicar — o que você digitou continua aqui.";
     }
     btn.disabled = false; btn.textContent = btn.dataset.label || "Salvar";
   });
@@ -2339,7 +2511,7 @@ function bindProductPicker(idPrefix, state, onPick){
   const input = $("#" + idPrefix + "-search"), box = $("#" + idPrefix + "-results");
   const renderResults = () => {
     if (state.product){
-      box.innerHTML = `<div class="picked"><span>${esc(state.product.name)}</span>
+      box.innerHTML = `<div class="picked"><span>${esc(state.product.name)}${state.product.sku ? " · " + esc(state.product.sku) : ""}</span>
         <button type="button" id="${idPrefix}-clear">trocar</button></div>`;
       $("#" + idPrefix + "-clear").addEventListener("click", () => {
         state.product = null; input.value = ""; input.disabled = false; renderResults();
@@ -2350,9 +2522,14 @@ function bindProductPicker(idPrefix, state, onPick){
     if (q.length < 2){ box.innerHTML = ""; return; }
     const hits = DATA.catalog_products
       .filter(p => norm(p.name + " " + (p.sku||"")).includes(q)).slice(0,8);
-    box.innerHTML = hits.length ? `<div class="pick-list">` + hits.map((p,i) =>
-      `<button type="button" data-i="${i}"><span>${esc(p.name)}</span>
-       <span class="p">${esc(brlC(p.directPriceCents ?? p.priceCents))}</span></button>`).join("") + `</div>` : "";
+    box.innerHTML = hits.length ? `<div class="pick-list">` + hits.map((p,i) => {
+      const qty = panelList("stock").filter(x => x.code === p.sku)
+        .reduce((a,x) => a + (x.qty||0), 0);
+      return `<button type="button" data-i="${i}"><span>${esc(p.name)}` +
+        `${p.sku ? ` <small>${esc(p.sku)}</small>` : ""}` +
+        `${qty ? ` <small>· ${qty} em estoque</small>` : ""}</span>
+       <span class="p">${esc(brlC(p.directPriceCents ?? p.priceCents))}</span></button>`;
+    }).join("") + `</div>` : "";
     box.querySelectorAll("button").forEach(b => b.addEventListener("click", () => {
       state.product = hits[+b.dataset.i];
       input.value = state.product.name; input.disabled = true;
@@ -2432,6 +2609,8 @@ function formVendi(){
       if (st && num(st.commissionPct)) commEl.value = st.commissionPct;
       if (state.product && num(state.product.priceCents))
         priceEl.value = moneyInput(state.product.priceCents);
+    } else if (state.product && num(state.product.directPriceCents)){
+      priceEl.value = moneyInput(state.product.directPriceCents);
     }
     refresh();
   });
@@ -2450,8 +2629,16 @@ function formVendi(){
     const received = parseMoney(recEl.value) ?? 0;
     if (!name) throw humanError("Diga qual peça vendeu.");
     if (price === null || price <= 0) throw humanError("Confira o preço da venda.");
-    if (received > price) throw humanError("O recebido agora não pode passar do preço.");
+    if (state.channel === "loja"){
+      const pct = Number(String(commEl.value).replace(",","."));
+      if (!isFinite(pct) || pct < 0 || pct > 100)
+        throw humanError("A comissão precisa ficar entre 0% e 100%.");
+      if (!stores.length || !$("#v-store").value)
+        throw humanError("Venda em loja parceira precisa de uma loja cadastrada. Cadastre no painel ou registre como direto.");
+    }
     const comm = commissionCents();
+    if (received > price - comm)
+      throw humanError("O recebido agora não pode passar da sua parte (" + brlC(price - comm) + ").");
     const share = price - comm;
     const p = state.product;
     const storeId = state.channel === "loja" ? $("#v-store").value : null;
@@ -2484,8 +2671,9 @@ function formVendi(){
         stockNote = " Saiu da prateleira da loja.";
       }
     }
-    if (!stockNote && p){
-      const row = panelList("stock").find(x => x.code === p.sku && (x.qty||0) > 0);
+    if (!stockNote && p && state.channel !== "loja"){
+      const row = panelList("stock").find(x => x.code === p.sku && (x.qty||0) > 0 &&
+        (x.qty - (x.imperfectQty||0)) > 0);
       if (row){
         ops.push({ type:"update", table:"panel_records", rowId:row._row_id,
           before:row, after:{ ...row, qty:row.qty - 1 } });
@@ -2504,7 +2692,8 @@ function formVendi(){
       receivableCents:Math.max(share - received, 0) }));
     await commitQuick(`venda de ${name}`, ops,
       `Venda registrada: ${name} por ${brlC(price)}, recebido ${brlC(received)}.` +
-      (share > received ? ` Falta ${brlC(share - received)}.` : "") + stockNote);
+      (share > received ? ` Falta ${brlC(share - received)}.` : "") +
+      (stockNote || (p ? " Atenção: não achei essa peça em estoque/prateleira, então nenhuma baixa foi feita — confira o estoque." : " Peça avulsa: sem baixa de estoque nem custo registrado.")));
   });
 }
 
@@ -2543,11 +2732,29 @@ function formImprimi(){
   bindForm(async () => {
     const name = getName();
     if (!name) throw humanError("Diga o que você imprimiu.");
-    const rows = [...$("#i-colors").querySelectorAll(".color-row")].map(r => ({
+    const rawRows = [...$("#i-colors").querySelectorAll(".color-row")].map(r => ({
       spoolId:r.querySelector("select").value,
-      grams:Number(r.querySelector("input").value.replace(",",".")) || 0 }));
+      gramsText:r.querySelector("input").value.trim() }));
+    for (const r of rawRows){
+      if (r.gramsText && !(Number(r.gramsText.replace(",",".")) > 0))
+        throw humanError("Confira as gramas: precisa ser um número maior que zero.");
+    }
+    const grouped = {};
+    for (const r of rawRows){
+      const g = Number(r.gramsText.replace(",",".")) || 0;
+      if (g > 0) grouped[r.spoolId] = (grouped[r.spoolId]||0) + g;
+    }
+    const rows = Object.entries(grouped).map(([spoolId, grams]) => ({spoolId, grams}));
     const totalGrams = rows.reduce((a,r) => a + r.grams, 0);
-    const hours = Number($("#i-hours").value.replace(",",".")) || 0;
+    const hoursText = $("#i-hours").value.trim();
+    const hours = Number(hoursText.replace(",",".")) || 0;
+    if (hoursText && !(hours > 0))
+      throw humanError("Confira o tempo de impressão: precisa ser maior que zero.");
+    for (const r of rows){
+      const f = spools.find(x => String(x.id) === String(r.spoolId));
+      if (f && r.grams > (f.grams||0))
+        throw humanError(`Você usou ${Math.round(r.grams)} g de ${f.color}, mas o saldo é ${fmtGrams(f.grams)}. Confira as gramas ou a cor.`);
+    }
     const p = state.product;
     const ops = [];
     const colorBits = rows.filter(r => r.grams > 0).map(r => {
@@ -2559,7 +2766,7 @@ function formImprimi(){
       pieces:1, weightGrams:Math.round(totalGrams) || null,
       printHours:hours || null, printedOn:todayISO(), status:"APROVADA",
       kind:"IMPRESSÃO",
-      detail:joinBits([colorBits.join(" · "),
+      detail:joinBits([colorBits.join(" · ") || "sem gramas registradas",
         "destino: " + {estoque:"estoque",encomenda:"encomenda",loja:"loja parceira"}[state.destination],
         "registrado pelo site"]) } });
     /* dedução das bobinas identificadas */
@@ -2596,7 +2803,7 @@ function formImprimi(){
       (totalGrams ? `, ${fmtGrams(Math.round(totalGrams))}` : "") +
       (hours ? `, ${fmtHours(hours)}` : "") + "." + stockNote +
       (deducted ? ` Descontei ${fmtGrams(Math.round(deducted))} das bobinas.` : "") +
-      (ambiguous.length ? ` ${ambiguous.join(" + ")} g sem cor identificada: registrei sem descontar de bobina nenhuma.` : ""));
+      (ambiguous.length ? ` ${ambiguous.join(" + ")} g sem cor identificada: registrei sem descontar de bobina nenhuma — escolha a cor da próxima vez para o saldo fechar.` : ""));
   });
 }
 
@@ -2604,13 +2811,16 @@ function formImprimi(){
 function formRecebi(prefill){
   const pendingSales = DATA.finance_entries.filter(x => x._source_key === "sales"
     && num(x.amountCents) && (x.receivedCents||0) < x.amountCents - (x.commissionCents||0));
-  const pendingOrders = DATA.orders.filter(o => o.status === "a_receber" && num(o.amountCents));
+  const pendingOrders = DATA.orders.filter(o => o.status === "a_receber" &&
+    (num(o.amountCents) || parseMoney(String(o.amountLabel||"").replace(/[^0-9.,]/g,""))));
+  const orderAmount = (o) => num(o.amountCents) ? o.amountCents
+    : parseMoney(String(o.amountLabel||"").replace(/[^0-9.,]/g,""));
   const options = [`<option value="">Avulso (não é de uma venda listada)</option>`]
     .concat(pendingSales.map((x,i) => {
       const falta = x.amountCents - (x.commissionCents||0) - (x.receivedCents||0);
-      return `<option value="sale:${i}">${esc(x.title)} — falta ${esc(brlC(falta))}</option>`; }))
+      return `<option value="sale:${i}">${esc(x.title)}${x.client ? " · " + esc(x.client) : ""}${x.soldOn ? " · " + esc(fmtDate(x.soldOn)) : ""} — falta ${esc(brlC(falta))}</option>`; }))
     .concat(pendingOrders.map((o,i) =>
-      `<option value="order:${i}">${esc(o.title)} — ${esc(brlC(o.amountCents))} a receber</option>`));
+      `<option value="order:${i}">${esc(o.title)}${o.client ? " · " + esc(o.client) : ""} — ${esc(brlC(orderAmount(o)))} a receber</option>`));
   openQuick(formShell("Recebi", "Dinheiro que entrou na loja.", `
     <div class="qfield"><label for="r-ref">Referente a quê?</label>
       <select id="r-ref">${options.join("")}</select></div>
@@ -2625,7 +2835,7 @@ function formRecebi(prefill){
     const idx = pendingOrders.findIndex(o => o.title === prefill.orderTitle);
     if (idx >= 0){
       $("#r-ref").value = "order:" + idx;
-      amountEl.value = moneyInput(pendingOrders[idx].amountCents);
+      amountEl.value = moneyInput(orderAmount(pendingOrders[idx]));
       if (pendingOrders[idx].client) fromEl.value = pendingOrders[idx].client;
     } else {
       if (num(prefill.amountCents)) amountEl.value = moneyInput(prefill.amountCents);
@@ -2640,7 +2850,7 @@ function formRecebi(prefill){
       if (x.client) fromEl.value = x.client;
     } else if (v.startsWith("order:")){
       const o = pendingOrders[+v.slice(6)];
-      amountEl.value = moneyInput(o.amountCents);
+      amountEl.value = moneyInput(orderAmount(o));
       if (o.client) fromEl.value = o.client;
     }
   });
@@ -2651,21 +2861,44 @@ function formRecebi(prefill){
     const ref = $("#r-ref").value;
     const ops = [];
     let receivableDelta = 0, refLabel = "";
+    let excessNote = "";
     if (ref.startsWith("sale:")){
       const x = pendingSales[+ref.slice(5)];
       const falta = x.amountCents - (x.commissionCents||0) - (x.receivedCents||0);
       const applied = Math.min(amount, falta);
+      if (amount > falta) excessNote = ` Atenção: entrou ${brlC(amount - falta)} além do que faltava — confira se é gorjeta, outra venda ou erro.`;
       ops.push({ type:"update", table:"finance_entries", rowId:x._row_id, before:x,
         after:{ ...x, receivedCents:(x.receivedCents||0) + applied } });
       receivableDelta = -applied; refLabel = x.title;
+      /* reserva proporcional ao acerto + baixa do a receber da prateleira */
+      const share = x.amountCents - (x.commissionCents||0);
+      const prod = DATA.catalog_products.find(p => p.sku && p.sku === x.sku);
+      if (prod && share > 0 && DATA.reserves){
+        const frac = Math.min(applied / share, 1);
+        const wear = num(prod.printHours)
+          ? Math.round(prod.printHours * (DATA.reserves.wearRateCentsHour||0) * frac) : 0;
+        const loss = num(prod.costCents)
+          ? Math.round(prod.costCents * (DATA.reserves.failurePct||0) / 100 * frac) : 0;
+        pushOp(ops, reserveOp(wear, loss));
+      }
+      const shelf = DATA.live_consignments.find(c =>
+        c.sku === x.sku && (c.receivableCents||0) > 0 &&
+        (!x.storeId || String(c.storeId) === String(x.storeId)));
+      if (shelf) ops.push({ type:"update", table:"live_consignments",
+        rowId:shelf._row_id, before:shelf,
+        after:{ ...shelf, receivableCents:Math.max((shelf.receivableCents||0) - applied, 0) } });
     } else if (ref.startsWith("order:")){
       const o = pendingOrders[+ref.slice(6)];
-      const applied = Math.min(amount, o.amountCents);
+      const due = orderAmount(o);
+      const applied = Math.min(amount, due);
+      if (amount > due) excessNote = ` Atenção: entrou ${brlC(amount - due)} além do combinado.`;
       const after = { ...o };
-      if (amount >= o.amountCents) after.status = "concluido";
-      else after.amountCents = o.amountCents - amount;
+      if (amount >= due){ after.status = "concluido"; after.amountLabel = null; }
+      else { after.amountCents = due - amount; after.amountLabel = null; }
       ops.push({ type:"update", table:"orders", rowId:o._row_id, before:o, after });
       receivableDelta = -applied; refLabel = o.title;
+    } else {
+      excessNote = " Recebimento avulso: não fechou nenhuma cobrança da lista.";
     }
     ops.push({ type:"insert", table:"finance_entries", data:{
       _source_key:"receipts",
@@ -2675,7 +2908,7 @@ function formRecebi(prefill){
     pushOp(ops, summaryOp({ receivedCents:amount, receivableCents:receivableDelta }));
     await commitQuick("recebimento de " + brlC(amount), ops,
       `Recebimento registrado: ${brlC(amount)}` + (from ? ` de ${from}` : "") +
-      (refLabel ? ` (${refLabel})` : "") + ".");
+      (refLabel ? ` (${refLabel})` : "") + "." + excessNote);
   });
 }
 
@@ -2715,7 +2948,19 @@ function formGastei(prefill){
       title:desc, amountCents:amount, category:$("#g-cat").value,
       spentOn:todayISO(),
       note:joinBits([pay ? "Pago via " + pay : "", "registrado pelo site"]) } }];
-    pushOp(ops, summaryOp({ expensesTotalCents:amount }));
+    const summaryDelta = { expensesTotalCents:amount };
+    if (prefill && prefill.payOrderTitle){
+      const o = DATA.orders.find(x => x.status === "a_pagar" && x.title === prefill.payOrderTitle);
+      if (o){
+        const due = num(o.amountCents) ? o.amountCents : amount;
+        const after = { ...o };
+        if (amount >= due){ after.status = "concluido"; after.amountLabel = null; }
+        else { after.amountCents = due - amount; after.amountLabel = null; }
+        ops.push({ type:"update", table:"orders", rowId:o._row_id, before:o, after });
+        summaryDelta.payableCents = -Math.min(amount, due);
+      }
+    }
+    pushOp(ops, summaryOp(summaryDelta));
     await commitQuick(`gasto com ${desc}`, ops,
       `Gasto registrado: ${desc}, ${brlC(amount)}.`);
   });
@@ -2732,7 +2977,7 @@ function formVisitei(prefill){
         `<option value="${esc(s.name)}">`).join("")}</datalist></div>
     <div class="qfield"><label>Vendeu alguma coisa?</label>
       ${segHTML("s-sold", [["nao","Não"],["sim","Sim"]], "nao")}</div>
-    <label class="check-line"><input type="checkbox" id="s-checked" checked>
+    <label class="check-line"><input type="checkbox" id="s-checked">
       Conferi a prateleira (peças e banner no lugar)</label>
     <div class="qfield"><label for="s-note">Observação curta (se quiser)</label>
       <textarea id="s-note" placeholder="Ex.: dono pediu mais um Goku"></textarea></div>
@@ -2762,7 +3007,9 @@ function formVisitei(prefill){
     await commitQuick(`visita à ${name}`, ops,
       `Visita registrada: ${name}` +
       (state.sold === "sim" ? ", vendeu algo" : ", sem venda") +
-      ($("#s-checked").checked ? ", prateleira conferida." : "."));
+      ($("#s-checked").checked ? ", prateleira conferida." : ".") +
+      (store ? "" : " Loja não cadastrada: ficou só como registro de visita."));
+    if (state.sold === "sim") formVendi();
   });
 }
 const QUICK_FORMS = { vendi:formVendi, imprimi:formImprimi, recebi:formRecebi,
@@ -2802,15 +3049,21 @@ $("#global-search").addEventListener("input", (e) => {
     if ((x.qty||0) > 0 && norm(x.name).includes(q))
       hits.push({ t:x.name, s:`Estoque · ${x.qty} un · ${x.location||""}`, g:go("estoque",0) });
   box.innerHTML = hits.length
-    ? `<div class="list" style="--visible:${Math.min(20,hits.length)}">` + hits.slice(0,20).map(h =>
-        `<div class="item" ${h.g} tabindex="0"><div class="t">${esc(h.t)}</div>
-         <div class="s">${esc(h.s)}</div></div>`).join("") + `</div>`
+    ? (hits.length > 20 ? `<p class="qhint">Mostrando 20 de ${hits.length} resultados — refine a busca para ver o resto.</p>` : "") +
+      `<div class="list" style="--visible:${Math.min(20,hits.length)}">` + hits.slice(0,20).map(h =>
+        `<div class="item tappable" ${h.g} tabindex="0" role="button"><div class="t">${esc(h.t)}</div>
+         <div class="s">${esc(h.s)}</div><div class="go-hint">ir até lá <span aria-hidden="true">›</span></div></div>`).join("") + `</div>`
     : emptyState("Nada encontrado","Confira a grafia ou tente parte do nome.");
-  box.querySelectorAll("[data-go]").forEach(el => el.addEventListener("click", () => {
-    const [section, subtab] = el.dataset.go.split(":");
-    current = { section, subtab:+subtab };
-    searchDialog.close(); renderNav(); render(); window.scrollTo(0,0);
-  }));
+  box.querySelectorAll("[data-go]").forEach(el => {
+    const go = () => {
+      const [section, subtab] = el.dataset.go.split(":");
+      searchDialog.close(); goTo(section, +subtab);
+    };
+    el.addEventListener("click", go);
+    el.addEventListener("keydown", (e) => {
+      if (e.key === "Enter" || e.key === " "){ e.preventDefault(); go(); }
+    });
+  });
 });
 $("#search-fab").addEventListener("click", openSearch);
 </script>
