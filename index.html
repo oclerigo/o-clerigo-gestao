@@ -414,38 +414,57 @@ nav .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;heigh
 @media (prefers-reduced-motion:reduce){.ring .prog{transition:none}}
 
 /* ---------- desktop: sistema de verdade em tela larga ----------
-   Celular continua igual. A partir de 900px o conteúdo ganha largura,
-   grade de duas colunas e botões ancorados ao conteúdo, não à janela. */
+   Celular continua igual (dock e botões fixos embaixo, no polegar).
+   A partir de 900px nada flutua sobre o conteúdo: Buscar, Registrar e a
+   navegação vivem no cabeçalho, em fluxo real, e o fim da página é só
+   respiro — nenhum card fica escondido atrás de elemento flutuante. */
 @media (min-width:900px){
-  :root{--content:1180px;--fab-right:max(24px,calc((100vw - var(--content))/2 + 24px))}
-  main{max-width:var(--content);padding:28px 24px 48px}
-  header{padding-left:var(--fab-right);padding-right:var(--fab-right)}
+  :root{--content:1240px;--edge:max(24px,calc((100vw - var(--content))/2 + 24px))}
+  main{max-width:var(--content);padding:28px 24px 64px}
   .lede{max-width:70ch;margin-left:auto;margin-right:auto}
   .note-text{max-width:75ch}
   .search{max-width:560px}
   .subtabs{justify-content:center}
-  /* início em duas colunas: números à esquerda, missão e pendências à direita */
-  .home-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
-    gap:12px 32px;align-items:start}
+  /* cabeçalho em duas linhas: marca + ações, navegação embaixo centrada */
+  header{flex-wrap:wrap;padding:12px var(--edge) 10px;row-gap:8px}
+  #search-fab,#fab{position:static;min-height:44px;padding:10px 18px;
+    box-shadow:none;font-size:14px}
+  nav{position:static;order:10;flex:1 1 100%;left:auto;right:auto;bottom:auto;
+    max-width:680px;margin:0 auto;padding:5px}
+  nav button{min-height:46px;display:flex;align-items:center;justify-content:center;gap:8px;
+    font-size:13px}
+  nav button .ic{display:inline;font-size:17px;line-height:1}
+  nav button.active::before{display:none}
+  nav .badge{top:3px;right:calc(50% - 42px)}
+  #app{padding-bottom:24px}
+  /* início equilibrado: números + lojas à esquerda, missão e pendências
+     à direita descendo ao lado — sem buraco preto de um lado só */
+  .home-grid{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);
+    grid-template-areas:"main side" "stores side" "note note";
+    gap:4px 32px;align-items:start}
+  .home-main{grid-area:main}
+  .home-side{grid-area:side}
+  .home-stores{grid-area:stores}
+  .home-note{grid-area:note}
   .home-side .mission{margin-top:0}
   .home-side h3.group{margin-top:28px}
-  .home-side .list{grid-template-columns:1fr}
+  .home-side .list,.home-stores .list{grid-template-columns:1fr}
   /* listas viram grade em vez de coluna única infinita */
   .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}
   .menu-list{grid-template-columns:1fr 1fr}
   .caixinhas{gap:14px}
-  /* dock integrado: mais largo, centrado no conteúdo, sem cobrir o fim da página */
-  nav{max-width:640px}
-  #app{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
-  /* Buscar/Registrar ancorados à borda do conteúdo */
-  #fab{right:var(--fab-right)}
-  #search-fab{right:calc(var(--fab-right) + 146px)}
-  #toast{left:auto;right:var(--fab-right);width:min(440px,calc(100vw - 48px))}
+  /* aviso transitório encostado na borda do conteúdo, longe do texto */
+  #toast{left:auto;right:var(--edge);bottom:24px;width:min(440px,calc(100vw - 48px))}
   .sheet{max-width:640px}
 }
 @media (min-width:900px) and (max-width:1100px){
   .home-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
   .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+}
+/* telas muito largas: mais largura útil, leitura continua contida */
+@media (min-width:1600px){
+  :root{--content:1400px}
+  .list{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
 }
 </style>
 </head>
@@ -474,16 +493,15 @@ nav .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;heigh
   <header>
     <div class="logo"><span class="seal"></span>O <span class="o">Clérigo</span></div>
     <div class="spacer"></div>
+    <button id="search-fab" type="button">⌕ Buscar</button>
+    <button id="fab" type="button" aria-haspopup="dialog">+ Registrar</button>
     <button class="quiet-btn" id="import-btn" title="Trazer os dados do painel para cá">Importar</button>
     <button class="quiet-btn" id="backup-btn" title="Guardar uma cópia dos dados">Cópia</button>
     <button class="quiet-btn" id="logout-btn">Sair</button>
+    <nav id="nav" aria-label="Navegação principal"></nav>
   </header>
   <main id="main"></main>
-  <nav id="nav" aria-label="Navegação principal"></nav>
 </section>
-
-<button id="search-fab" type="button">⌕ Buscar</button>
-<button id="fab" type="button" aria-haspopup="dialog">+ Registrar</button>
 <dialog class="sheet" id="quick-dialog" aria-label="Registro rápido">
   <div id="quick-body"></div>
 </dialog>
@@ -835,9 +853,10 @@ function viewInicio(){
   ${resolve.length ? list(resolve.map(x => item({title:x.t, sub:x.s,
       chips:x.hot?chip("atenção","hot"):""})))
     : emptyState("Nada pendente","Nenhuma cobrança, filamento acabando ou peça parada no momento.")}
-  </div></div>
-  ${storeItems.length ? groupTitle("Lojas parceiras") + list(storeItems) : ""}
-  ${has(s.note) ? groupTitle("Nota do resumo") + `<p class="note-text">${esc(s.note)}</p>` : ""}`;
+  </div>
+  ${storeItems.length ? `<div class="home-stores">${groupTitle("Lojas parceiras") + list(storeItems)}</div>` : ""}
+  ${has(s.note) ? `<div class="home-note">${groupTitle("Nota do resumo")}<p class="note-text">${esc(s.note)}</p></div>` : ""}
+  </div>`;
 }
 
 /* ================= PEDIDOS ================= */
