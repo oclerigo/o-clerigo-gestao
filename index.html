@@ -1966,6 +1966,22 @@ function filamentMaterial(f){
   if (/\bpla\b/i.test(explicit)) return "PLA";
   return /\bpetg\b/i.test(explicit) ? "PETG" : "PLA";
 }
+/* Cor faltante que já chegou não aparece duas vezes: o cadastro antigo
+   da cor (ex.: "Azul claro / ciano", sem saldo) é espelho da bobina real
+   ("Azul claro", 1.000 g). Ciano e azul-claro são a mesma cor aqui.
+   O espelho some da tela e do total; o dado não é apagado nem duplicado. */
+function filamentColorKey(f){
+  const parts = normText(f.color || "").replace(/\bciano\b/g, "azul claro")
+    .split("/").map(s => s.trim().replace(/\s+/g, " ")).filter(Boolean);
+  return [...new Set(parts)].sort().join("|");
+}
+function visibleFilaments(list){
+  const stocked = new Set(list
+    .filter(f => num(f.grams) > 0 && f.status !== "faltando")
+    .map(filamentColorKey));
+  return list.filter(f => !stocked.has(filamentColorKey(f)) ||
+    (num(f.grams) > 0 && f.status !== "faltando"));
+}
 function filamentItem(f){
   const material = filamentMaterial(f);
   const swatch = filamentColor(f);
@@ -2038,7 +2054,7 @@ function viewEstoque(section){
     return header(section, `${total} peças prontas no total, ${imperf} imperfeitas (só venda direta).`) + body;
   }
   if (tab === "Filamentos"){
-    const fils = [...DATA.filaments];
+    const fils = visibleFilaments(DATA.filaments);
     if (!fils.length) return header(section) +
       emptyState("Sem filamentos","As cores e o saldo de cada bobina aparecem aqui.");
     const total = fils.reduce((a,f) => a + (f.grams || 0), 0);
