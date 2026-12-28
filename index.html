@@ -412,6 +412,41 @@ nav .badge{position:absolute;top:4px;right:calc(50% - 24px);min-width:18px;heigh
 @media (min-width:640px){h2{font-size:36px}.hero .v{font-size:48px}.ring{width:108px;height:108px}
   .strip3 .v{font-size:24px}.sheet{border-radius:28px}}
 @media (prefers-reduced-motion:reduce){.ring .prog{transition:none}}
+
+/* ---------- desktop: sistema de verdade em tela larga ----------
+   Celular continua igual. A partir de 900px o conteúdo ganha largura,
+   grade de duas colunas e botões ancorados ao conteúdo, não à janela. */
+@media (min-width:900px){
+  :root{--content:1180px;--fab-right:max(24px,calc((100vw - var(--content))/2 + 24px))}
+  main{max-width:var(--content);padding:28px 24px 48px}
+  header{padding-left:var(--fab-right);padding-right:var(--fab-right)}
+  .lede{max-width:70ch;margin-left:auto;margin-right:auto}
+  .note-text{max-width:75ch}
+  .search{max-width:560px}
+  .subtabs{justify-content:center}
+  /* início em duas colunas: números à esquerda, missão e pendências à direita */
+  .home-grid{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);
+    gap:12px 32px;align-items:start}
+  .home-side .mission{margin-top:0}
+  .home-side h3.group{margin-top:28px}
+  .home-side .list{grid-template-columns:1fr}
+  /* listas viram grade em vez de coluna única infinita */
+  .list{grid-template-columns:repeat(auto-fill,minmax(340px,1fr));align-items:start}
+  .menu-list{grid-template-columns:1fr 1fr}
+  .caixinhas{gap:14px}
+  /* dock integrado: mais largo, centrado no conteúdo, sem cobrir o fim da página */
+  nav{max-width:640px}
+  #app{padding-bottom:calc(190px + env(safe-area-inset-bottom))}
+  /* Buscar/Registrar ancorados à borda do conteúdo */
+  #fab{right:var(--fab-right)}
+  #search-fab{right:calc(var(--fab-right) + 146px)}
+  #toast{left:auto;right:var(--fab-right);width:min(440px,calc(100vw - 48px))}
+  .sheet{max-width:640px}
+}
+@media (min-width:900px) and (max-width:1100px){
+  .home-grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+  .list{grid-template-columns:repeat(auto-fill,minmax(300px,1fr))}
+}
 </style>
 </head>
 <body>
@@ -762,7 +797,7 @@ function viewInicio(){
 
   const goalPct = s.monthlyGoalCents ? Math.min(100, Math.round((s.grossSoldCents||0) / s.monthlyGoalCents * 100)) : 0;
   const circ = 2 * Math.PI * 40;
-  return `<div class="hero">
+  return `<div class="home-grid"><div class="home-main"><div class="hero">
     <div>
       <div class="k">Missão — sair do CLT</div>
       <div class="bridge">Vendido até agora, rumo à meta do mês</div>
@@ -792,6 +827,7 @@ function viewInicio(){
       ${s.payableCents>0?`<div class="s">a pagar ${brlC(s.payableCents)}</div>`:""}</div>
   </div>
   ${caixinhas}
+  </div><div class="home-side">
   ${mainMission ? `<div class="mission"><div class="k">Missão principal</div>
     <div class="t">${esc(mainMission.title)}</div>
     ${has(mainMission.detail)?`<div class="s">${esc(mainMission.detail)}</div>`:""}</div>` : ""}
@@ -799,6 +835,7 @@ function viewInicio(){
   ${resolve.length ? list(resolve.map(x => item({title:x.t, sub:x.s,
       chips:x.hot?chip("atenção","hot"):""})))
     : emptyState("Nada pendente","Nenhuma cobrança, filamento acabando ou peça parada no momento.")}
+  </div></div>
   ${storeItems.length ? groupTitle("Lojas parceiras") + list(storeItems) : ""}
   ${has(s.note) ? groupTitle("Nota do resumo") + `<p class="note-text">${esc(s.note)}</p>` : ""}`;
 }
